@@ -351,6 +351,12 @@ impl Bridge {
     }
 }
 
+#[cfg(test)]
+impl Bridge {
+    /// As if the filter had just run, and taken this long.
+    pub fn filtered_just_now(&mut self, took: Duration) { self.filtered = (Instant::now(), took) }
+}
+
 /// Whether this folder can be opened now. A drive that is off or asleep could keep the
 /// window from starting, so it isn't waited for.
 fn answers(ctx: &egui::Context, folder: &Path) -> bool {
