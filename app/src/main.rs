@@ -7,8 +7,10 @@ mod about;
 mod act;
 mod adding;
 mod app;
+mod arrange;
 mod bars;
 mod closeup;
+mod collections;
 mod commands;
 mod cut_off;
 mod dialogs;
@@ -28,6 +30,7 @@ mod net;
 #[cfg(not(target_arch = "wasm32"))]
 mod graphics;
 mod moving;
+mod open_in;
 mod opening;
 mod share;
 mod panels;
@@ -42,12 +45,14 @@ mod squares;
 #[cfg_attr(target_arch = "wasm32", path = "web/streets.rs")]
 mod streets;
 mod tagger;
+mod tagging;
 mod text;
 #[cfg_attr(target_arch = "wasm32", path = "web/together.rs")]
 mod together;
 mod theme;
 mod thumbs;
 mod timeline;
+mod trash;
 #[cfg_attr(target_arch = "wasm32", path = "web/updates.rs")]
 mod updates;
 mod views;

@@ -1,9 +1,10 @@
-//! The batch rename window. It shows what will happen before anything does.
+//! Batch renaming and taking it back. The window shows what will happen before anything does.
 use crate::act::Act;
-use crate::app::Bridge;
+use crate::app::{Bridge, Dialog};
 use crate::text::{count, file_name};
 use crate::theme::color;
 use crate::widgets::first_few;
+use bridgecraft_core::arranged;
 use bridgecraft_core::rename::{self, Step};
 use eframe::egui::{self, Ui};
 use std::path::PathBuf;
@@ -41,6 +42,26 @@ impl Bridge {
     pub fn rename_selected(&mut self) {
         self.forms.rename.preview = None;
         match self.rename_plan() { Ok(s) => self.run_rename(s, false), Err(e) => self.message = e }
+    }
+
+    pub fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
+        if self.still_saving() { return }
+        if let Err(e) = rename::apply(&steps, &self.config) { self.load(); self.message = e; return }
+        self.files.follow(&steps);
+        if let Some(k) = &self.thumbs.kept { k.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>()) }
+        let lost = arranged::follow(&steps).err();
+        self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
+        self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
+        self.undo = if undoing { vec![] } else { rename::undo(&steps) };
+        self.change_library(move |l| l.follow(&steps));
+        self.forms.dialog = Dialog::None;
+        self.load();
+        if let Some(e) = lost { self.message += &format!(". Your own order couldn't be saved: {e}") }
+    }
+
+    /// Takes back the last rename or move. A move is one that changed folders.
+    pub fn undo_last(&mut self) {
+        if self.undo.iter().any(|s| s.from.parent() != s.to.parent()) { self.move_back() } else if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) }
     }
 
     pub fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {

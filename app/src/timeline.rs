@@ -45,6 +45,22 @@ impl Bridge {
         if self.files.by_time != (v == View::Timeline) { self.files.by_time = v == View::Timeline; self.files.refilter() }
     }
 
+    /// What the person asks for. There is nothing to put on a map or a timeline at the computer.
+    pub fn show_view(&mut self, v: View) {
+        if matches!(v, View::Map | View::Timeline) && self.at_computer() { return }
+        self.set_view(v);
+        self.look.reveal = v != View::Timeline || !self.files.selected.is_empty();
+        self.remote.moved_on()
+    }
+
+    /// The other way round in time. With nothing selected, the timeline starts over.
+    pub fn set_oldest_first(&mut self, on: bool) {
+        self.files.oldest_first = on;
+        self.files.refilter();
+        self.look.reveal = !self.files.selected.is_empty();
+        if !self.look.reveal { self.timeline.leave() }
+    }
+
     fn arrange_timeline(&mut self, m: Measures) -> bool {
         let from = Some((self.files.version, self.files.facts_version, m));
         let t = &mut self.timeline;

@@ -213,6 +213,12 @@ fn label(painter: &egui::Painter, at: Pos2, g: std::sync::Arc<egui::Galley>) {
 }
 
 impl Bridge {
+    /// Selects the photos of a hotspot. The first of them that stays selected is the current one.
+    pub fn pick_place(&mut self, photos: &[usize], at: Flat, more: bool) {
+        let all = self.map.pick(&self.files, photos, Some(at), more);
+        self.files.pick_all(&all, photos.iter().copied().min().filter(|p| all.contains(p)).or(all.first().copied()).unwrap_or(0));
+    }
+
     pub fn map_view(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.map.refresh(&self.files, ui.ctx());
         ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
