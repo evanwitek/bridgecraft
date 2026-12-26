@@ -7,7 +7,7 @@ use crate::listing::Listing;
 use crate::map::MapView;
 use crate::remote::Remote;
 use crate::renaming::{RenameBox, TakingBack};
-use crate::saver::{self, Saver};
+use crate::saver::SavedLibrary;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
@@ -130,9 +130,8 @@ pub struct Bridge {
     pub closeup: crate::closeup::Closeup,
     pub message: String,
     pub taking_back: TakingBack,
-    pub library: Library,
-    /// None when the saved library can't be read, so that it is never written over.
-    saver: Option<Saver>,
+    /// Change it with `change_library`, which saves it too.
+    pub library: SavedLibrary,
     pub config: PathBuf,
     pub home: PathBuf,
     /// Desktop, Documents and the like.
@@ -174,14 +173,7 @@ impl Bridge {
         let Setup { start, home, config, thumbnails, web, drives, updates } = setup;
         let repaint = ctx.clone();
         let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
-        let file = config.join("library.json");
-        let (library, saver, message) = match Library::load(&file) {
-            Ok(l) => {
-                let lost = if saver::lost_some(&file) { "Some changes to favorites or collections couldn't be saved when BridgeCraft last closed" } else { "" };
-                (l, Some(Saver::new(ctx, file)), lost.into())
-            }
-            Err(e) => (Library::default(), None, format!("Favorites and collections won't be saved: {e}")),
-        };
+        let (library, message) = SavedLibrary::load(ctx, config.join("library.json"));
         let wanted = start.and_then(|p| if disk::is_dir(&p) { Some((p, None)) } else if disk::is_file(&p) { Some((p.parent()?.into(), Some(p))) } else { None });
         let last = if wanted.is_none() { library.recent.first().cloned() } else { None };
         let last_answers = last.as_ref().is_some_and(|p| answers(ctx, p));
@@ -195,7 +187,7 @@ impl Bridge {
         let mut b = Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
-            review: false, closeup: Default::default(), message, taking_back: Default::default(), library, saver,
+            review: false, closeup: Default::default(), message, taking_back: Default::default(), library,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, together: Together::new(),
@@ -223,20 +215,13 @@ impl Bridge {
 
     /// Changes the library here at once, and the saved one as soon as that can be done.
     pub fn change_library(&mut self, change: impl Fn(&mut Library) + Send + 'static) {
-        change(&mut self.library);
-        if let Some(s) = &mut self.saver { s.save(Box::new(change)) }
+        self.library.change(change);
         self.collect_library(self.patience.library);
     }
 
-    /// Takes in the saved library, with what other copies of the app changed in it. What
-    /// couldn't be saved stays here, and is saved with the next change.
+    /// Takes in the saved library, if it is there within `wait`.
     pub fn collect_library(&mut self, wait: Duration) {
-        while let Some(saved) = self.saver.as_mut().and_then(|s| s.saved(wait)) {
-            match saved {
-                Ok(l) => self.library = l,
-                Err(e) => return self.message = format!("Couldn't save favorites and collections yet: {e}"),
-            }
-        }
+        if let Err(e) = self.library.collect(wait) { self.message = format!("Couldn't save favorites and collections yet: {e}") }
     }
 
     /// Takes in tags that finished reading or saving in the background.
