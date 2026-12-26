@@ -97,8 +97,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native("BridgeCraft", options, Box::new(move |cc| {
-        // The window is there, and drawn by one of them.
-        drop(asked);
+        if let Some(a) = asked { a.done() }
         #[cfg(target_os = "macos")]
         mac_menu::take_over_about(&cc.egui_ctx);
         let mut b = app::Bridge::new(&cc.egui_ctx, setup);

@@ -49,6 +49,10 @@ fn settings(card: Card, has_nvidia: bool) -> Vec<(&'static str, &'static str)> {
 pub struct Asked { key: String, exe: String, was: Option<String> }
 #[cfg(not(windows))]
 pub struct Asked;
+impl Asked {
+    /// The window is there, and one of the cards draws it.
+    pub fn done(self) {}
+}
 
 #[cfg(target_os = "macos")]
 pub fn ask_for(_: Card, _: &[OsString]) -> Option<Asked> { eprintln!("BridgeCraft: on a Mac the system always chooses the graphics card"); None }
