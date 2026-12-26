@@ -86,7 +86,7 @@ impl Bridge {
             Act::View(v) => self.show_view(v),
             Act::Hidden(on) => self.show_hidden(on),
             Act::Inside(on) => self.show_inside(on),
-            Act::StopReading => self.stop_walk(),
+            Act::StopReading => self.open.stop_walk(),
             Act::Assistants(on) => self.let_assistants(on),
             Act::StartRoom => self.start_room(),
             Act::JoinRoom => self.join_room(),
@@ -193,7 +193,7 @@ impl Bridge {
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }
     pub fn in_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
     /// Not in one that doesn't answer.
-    pub fn can_add_folder(&self) -> bool { self.in_folder() && self.opening.is_none() && self.trouble.is_none() }
+    pub fn can_add_folder(&self) -> bool { self.in_folder() && self.open.opening.is_none() && self.open.trouble.is_none() }
 
     fn up(&mut self) {
         let Place::Folder(p) = &self.history.place else { return };

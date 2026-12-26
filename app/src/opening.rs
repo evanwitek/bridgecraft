@@ -33,6 +33,49 @@ pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: 
 struct Walk { stop: Arc<AtomicBool>, so_far: Arc<Mutex<Vec<Entry>>>, stopped: bool }
 impl Drop for Walk { fn drop(&mut self) { self.stop.store(true, SeqCst) } }
 
+/// The place that is open: whether its files are there yet, and what to do once they are.
+#[derive(Default)]
+pub struct OpenPlace {
+    /// The open place, while its files are on their way.
+    pub opening: Option<Opening>,
+    /// Files to select once the open place is listed.
+    pub to_pick: Vec<PathBuf>,
+    /// Places that were left before they answered.
+    pub late: Vec<Opening>,
+    /// The place whose files are shown.
+    listed: Option<Place>,
+    /// Why the open place can't be shown.
+    pub trouble: Option<String>,
+    /// The files of all folders inside the open one are shown too. Going elsewhere ends it.
+    pub inside: bool,
+}
+
+impl OpenPlace {
+    /// What was about the place before doesn't go along to the next one.
+    pub fn leave(&mut self) {
+        self.inside = false;
+        self.to_pick.clear();
+    }
+
+    /// Stops waiting for the files, and keeps the question in case it is asked again.
+    fn set_aside(&mut self) {
+        // A walk through many folders ends here, and starts again if it is asked for again.
+        self.late.extend(self.opening.take().filter(|o| o.walk.is_none()));
+        // An answer that nobody waited for is old by now. Those still on their way are not.
+        self.late.retain(|o| matches!(o.answer.try_recv(), Err(TryRecvError::Empty)));
+    }
+
+    /// The same question, if it was asked before and is still to be answered.
+    fn on_its_way(&mut self, source: &Source, with_hidden: bool) -> Option<Opening> {
+        let i = self.late.iter().position(|o| o.source == *source && o.with_hidden == with_hidden)?;
+        Some(Opening { since: Instant::now(), ..self.late.swap_remove(i) })
+    }
+
+    pub fn stop_walk(&mut self) { if let Some(w) = self.opening.as_mut().and_then(|o| o.walk.as_mut()) { w.stopped = true; w.stop.store(true, SeqCst) } }
+    /// How many files a walk has found by now.
+    pub fn walked(&self) -> Option<usize> { self.opening.as_ref()?.walk.as_ref().map(|w| w.so_far.lock().unwrap().len()) }
+}
+
 /// What is known about a folder in the tree.
 #[derive(Default)]
 pub struct Branch { pub folders: Vec<PathBuf>, pub note: &'static str, stale: bool, asked: Option<Asked> }
@@ -97,39 +140,35 @@ impl Bridge {
         self.remote.moved_on();
         self.thumbs.clear();
         self.wilt();
-        self.trouble = None;
-        // A walk through many folders ends here, and starts again if it is asked for again.
-        self.late.extend(self.opening.take().filter(|o| o.walk.is_none()));
-        // An answer that nobody waited for is old by now. Those still on their way are not.
-        self.late.retain(|o| matches!(o.answer.try_recv(), Err(TryRecvError::Empty)));
+        self.open.trouble = None;
+        self.open.set_aside();
         if self.at_computer() { return self.show_drives() }
-        let source = match &self.history.place { Place::Folder(p) if self.inside => Source::Deep(p.clone()), place => place.source(&self.library) };
-        let on_its_way = self.late.iter().position(|o| o.source == source && o.with_hidden == self.look.hidden_files);
-        self.opening = Some(match on_its_way {
-            Some(i) => Opening { since: Instant::now(), ..self.late.swap_remove(i) },
+        let source = match &self.history.place { Place::Folder(p) if self.open.inside => Source::Deep(p.clone()), place => place.source(&self.library) };
+        self.open.opening = Some(match self.open.on_its_way(&source, self.look.hidden_files) {
+            Some(o) => o,
             None => self.start_opening(source),
         });
         self.take_opened(self.patience.files);
-        if self.opening.is_none() { return }
+        if self.open.opening.is_none() { return }
         self.watcher.rest();
-        if self.listed.as_ref() != Some(&self.history.place) { self.files.replace(vec![]) }
+        if self.open.listed.as_ref() != Some(&self.history.place) { self.files.replace(vec![]) }
     }
 
     /// Takes in the files of the open place, if they are there within `wait`.
     pub fn take_opened(&mut self, wait: Duration) {
         /// So that the text on screen keeps up with how long it takes.
         const AGAIN: Duration = Duration::from_millis(500);
-        let Some(o) = &self.opening else { return };
+        let Some(o) = &self.open.opening else { return };
         let answer = match background::wait(&o.answer, wait) {
             Ok(a) => a,
             Err(RecvTimeoutError::Timeout) => { self.show_so_far(); return self.ctx.request_repaint_after(AGAIN) }
             Err(RecvTimeoutError::Disconnected) => Err(format!("Can't open {}", place_name(&self.history.place))),
         };
-        let Some(Opening { source, with_hidden, walk, .. }) = self.opening.take() else { return };
+        let Some(Opening { source, with_hidden, walk, .. }) = self.open.opening.take() else { return };
         let stopped = walk.is_some_and(|w| w.stopped);
         self.remote.moved_on();
-        self.listed = Some(self.history.place.clone());
-        let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.trouble = Some(why); Default::default() });
+        self.open.listed = Some(self.history.place.clone());
+        let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.open.trouble = Some(why); Default::default() });
         self.cut_off = cut_off;
         self.files.order = order;
         self.files.replace(files);
@@ -143,8 +182,8 @@ impl Bridge {
     /// The files found by now, while the rest of the folders is still read. When the same place
     /// is read again, what was there stays until all of it is known.
     fn show_so_far(&mut self) {
-        let Some(w) = self.opening.as_ref().and_then(|o| o.walk.as_ref()) else { return };
-        if self.listed.as_ref() == Some(&self.history.place) { return }
+        let Some(w) = self.open.opening.as_ref().and_then(|o| o.walk.as_ref()) else { return };
+        if self.open.listed.as_ref() == Some(&self.history.place) { return }
         let found = w.so_far.lock().unwrap();
         // Each time costs more, so the steps grow too.
         if found.len() <= self.files.entries.len() + self.files.entries.len() / 4 { return }
@@ -156,19 +195,15 @@ impl Bridge {
 
     /// Shows the files of all folders inside this one too, or only its own again.
     pub fn show_inside(&mut self, on: bool) {
-        if !self.in_folder() || self.inside == on { return }
-        self.inside = on;
-        self.listed = None;
+        if !self.in_folder() || self.open.inside == on { return }
+        self.open.inside = on;
+        self.open.listed = None;
         self.message.clear();
         self.load();
     }
-    pub fn stop_walk(&mut self) { if let Some(w) = self.opening.as_mut().and_then(|o| o.walk.as_mut()) { w.stopped = true; w.stop.store(true, SeqCst) } }
-    /// How many files a walk has found by now.
-    pub fn walked(&self) -> Option<usize> { self.opening.as_ref()?.walk.as_ref().map(|w| w.so_far.lock().unwrap().len()) }
-
     /// The folder a file is in, as seen from the open one, when files of several are shown.
     pub fn folder_of(&self, e: &Entry) -> Option<String> {
-        let (true, Place::Folder(top)) = (self.inside, &self.history.place) else { return None };
+        let (true, Place::Folder(top)) = (self.open.inside, &self.history.place) else { return None };
         let p = e.path.parent()?.strip_prefix(top).ok()?;
         (!p.as_os_str().is_empty()).then(|| bridgecraft_core::fsutil::shown(&p.to_string_lossy()))
     }
@@ -176,7 +211,7 @@ impl Bridge {
     /// Why there are no files to see yet, or at all.
     pub fn opening_text(&self) -> Option<String> {
         const SLOW: Duration = Duration::from_secs(4);
-        let Some(o) = &self.opening else { return self.trouble.clone() };
+        let Some(o) = &self.open.opening else { return self.open.trouble.clone() };
         let name = self.name_of(&self.history.place);
         Some(if o.since.elapsed() < SLOW { format!("Opening {name}…") } else { format!("{name} isn't answering yet. You can go somewhere else meanwhile") })
     }
@@ -186,7 +221,7 @@ impl Bridge {
         self.shown_drives = self.drives.version();
         self.watcher.rest();
         self.files.replace(self.drives.list().iter().map(|d| d.entry()).collect());
-        self.listed = Some(Place::Computer);
+        self.open.listed = Some(Place::Computer);
     }
     pub fn collect_drives(&mut self) { if self.at_computer() && self.shown_drives != self.drives.version() { self.show_drives() } }
 

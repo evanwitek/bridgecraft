@@ -101,10 +101,10 @@ fn a_drive_that_hangs_or_is_empty_never_stops_the_window() {
     assert!(![Command::NewFolder, Command::Bin, Command::Review].iter().any(|c| c.enabled(&k.b)));
     // Coming back again and again doesn't start another thread each time.
     for _ in 0..5 { k.b.act(Act::Up); assert_eq!(names(&k.b), ALL); k.go("slow") }
-    assert!(k.b.opening.is_some() && k.b.late.is_empty());
+    assert!(k.b.open.opening.is_some() && k.b.open.late.is_empty());
     k.go("empty");
-    until(&mut k.b, "an answer", |b| b.opening.is_none());
-    assert!(k.says("isn't ready") && !Command::NewFolder.enabled(&k.b), "{:?}", k.b.trouble);
+    until(&mut k.b, "an answer", |b| b.open.opening.is_none());
+    assert!(k.says("isn't ready") && !Command::NewFolder.enabled(&k.b), "{:?}", k.b.open.trouble);
     k.go("one");
     until(&mut k.b, "a drive that works", |b| names(b) == ["sub", "a.jpg"]);
     // The tree opens the slow one, and goes on without it.

@@ -13,7 +13,7 @@ use crate::saver::{self, Saver};
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
 use crate::tagger::{Did, Tagger};
-use crate::opening::{Branch, Opening, Patience};
+use crate::opening::{Branch, OpenPlace, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
 use crate::together::Together;
@@ -149,16 +149,7 @@ pub struct Bridge {
     /// Which list of drives is shown, when they are.
     pub shown_drives: u64,
     pub patience: Patience,
-    /// The open place, while its files are on their way.
-    pub opening: Option<Opening>,
-    /// Files to select once the open place is listed.
-    pub to_pick: Vec<PathBuf>,
-    /// Places that were left before they answered.
-    pub late: Vec<Opening>,
-    /// The place whose files are shown.
-    pub listed: Option<Place>,
-    /// Why the open place can't be shown.
-    pub trouble: Option<String>,
+    pub open: OpenPlace,
     pub apps: Vec<handoff::App>,
     pub thumbs: Thumbs,
     /// Moves things to the trash. Tests have one of their own.
@@ -179,8 +170,6 @@ pub struct Bridge {
     pub adding: crate::adding::Adding,
     /// What draws the window, if it says so.
     pub graphics: Option<String>,
-    /// The files of all folders inside the open one are shown too. Going elsewhere ends it.
-    pub inside: bool,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
 }
@@ -213,9 +202,9 @@ impl Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
             review: false, closeup: Default::default(), message, undo: vec![], places: vec![], cut_off: None, putting_back: None, library, saver,
-            standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, to_pick: vec![], late: vec![], listed: None, trouble: None, apps: handoff::installed(),
+            standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, inside: false, together: Together::new(),
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -319,7 +308,7 @@ impl Bridge {
         let Some(entries) = listing else { return };
         let folders = |all: &[Entry]| all.iter().filter(|e| e.kind == Kind::Folder).map(|e| e.path.clone()).collect::<HashSet<_>>();
         if folders(&entries) != folders(&self.files.entries) { self.wilt() }
-        self.trouble = None;
+        self.open.trouble = None;
         // Something that assistants may not see could have come in while a picture is taken.
         self.remote.moved_on();
         self.files.replace(entries);
@@ -336,9 +325,8 @@ impl Bridge {
 
     /// Shows the place that history now points at.
     pub fn enter(&mut self) {
-        self.inside = false;
+        self.open.leave();
         self.files.leave();
-        self.to_pick.clear();
         self.map.leave();
         self.timeline.leave();
         self.look.reveal = true;

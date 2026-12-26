@@ -22,9 +22,9 @@ fn going_elsewhere_leaves_review_and_what_was_said_behind() {
     assert_eq!((b.review, b.look.reveal, b.message.as_str()), (false, true, ""));
     // Why a folder can't be shown stays with that folder.
     b.act(Act::Go(Place::Folder(d.join("none"))));
-    assert!(b.trouble.is_some() && b.message.starts_with("Can't open"), "{}", b.message);
+    assert!(b.open.trouble.is_some() && b.message.starts_with("Can't open"), "{}", b.message);
     b.act(Act::Back);
-    assert_eq!((b.trouble.as_deref(), b.message.as_str()), (None, ""));
+    assert_eq!((b.open.trouble.as_deref(), b.message.as_str()), (None, ""));
 }
 
 #[test]
@@ -33,7 +33,7 @@ fn files_stay_while_their_place_is_read_again_but_not_for_another() {
     b.patience.files = Duration::ZERO;
     b.act(Act::Refresh);
     assert_eq!(names(&b), ["sub", "a.png"]);
-    until(&mut b, "it is read", |b| b.opening.is_none());
+    until(&mut b, "it is read", |b| b.open.opening.is_none());
     b.act(Act::Go(Place::Folder(d.join("sub"))));
     assert!(names(&b).is_empty());
 }
@@ -43,11 +43,11 @@ fn a_folder_that_comes_back_is_shown_without_the_complaint() {
     let (d, _home, _s, mut b) = desk();
     let later = d.join("later");
     b.act(Act::Go(Place::Folder(later.clone())));
-    assert!(b.trouble.is_some() && !Command::NewFolder.enabled(&b));
+    assert!(b.open.trouble.is_some() && !Command::NewFolder.enabled(&b));
     fs::create_dir(&later).unwrap();
     picture(&later.join("x.png"));
     until(&mut b, "it is there", |b| names(b) == ["x.png"]);
-    assert!(b.trouble.is_none() && Command::NewFolder.enabled(&b));
+    assert!(b.open.trouble.is_none() && Command::NewFolder.enabled(&b));
 }
 
 /// Filtering a large folder takes a moment, so it isn't done for every bit of news.
