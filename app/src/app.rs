@@ -160,36 +160,37 @@ pub struct Bridge {
 }
 
 impl Bridge {
-    pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
+    pub fn new(ctx: &egui::Context, mut setup: Setup) -> Self {
         theme::apply(ctx);
-        let Setup { start, home, config, thumbnails, web, drives, updates } = setup;
-        let repaint = ctx.clone();
-        let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
-        let (library, message) = SavedLibrary::load(ctx, config.join("library.json"));
-        let wanted = start.and_then(|p| if disk::is_dir(&p) { Some((p, None)) } else if disk::is_file(&p) { Some((p.parent()?.into(), Some(p))) } else { None });
-        let last = if wanted.is_none() { library.recent.first().cloned() } else { None };
-        let last_answers = last.as_ref().is_some_and(|p| answers(ctx, p));
-        // If the last folder isn't there now, it stays the last one: its drive may be back next time.
-        let gone = last.is_some() && !last_answers;
-        let (start, chosen) = wanted.or(last.filter(|_| last_answers).map(|p| (p, None))).unwrap_or_else(|| {
-            let p = home.join("Pictures");
-            (if disk::is_dir(&p) { p } else { home.clone() }, None)
-        });
+        let drives = look_for_drives(ctx, setup.drives.clone());
+        let (library, message) = SavedLibrary::load(ctx, setup.config.join("library.json"));
+        let start = Start::choose(ctx, setup.start.take(), library.recent.first(), &setup.home);
+        let mut b = Bridge::assemble(ctx, setup, start.folder, drives, library, message);
+        if !start.keep_last { b.remember() }
+        b.load();
+        if let Some(file) = start.file { b.pick_file(&file) }
+        b
+    }
+
+    /// Puts the parts of the window together, at the folder `at`. Nothing is listed yet.
+    fn assemble(ctx: &egui::Context, setup: Setup, at: PathBuf, drives: Drives, library: SavedLibrary, message: String) -> Self {
+        let Setup { home, config, thumbnails, web, updates, .. } = setup;
         let tagger = Tagger::new(ctx);
-        let mut b = Bridge {
+        Bridge {
             ctx: ctx.clone(),
-            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
+            history: History::new(Place::Folder(at)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
             review: false, closeup: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
-        };
-        if !gone { b.remember() }
-        b.load();
-        if let Some(i) = chosen.and_then(|p| (0..b.files.shown.len()).find(|&i| b.files.at(i).is_some_and(|e| e.path == p))) { b.files.pick(i); b.look.reveal = true }
-        b
+        }
+    }
+
+    fn pick_file(&mut self, p: &Path) {
+        let at = (0..self.files.shown.len()).find(|&i| self.files.at(i).is_some_and(|e| e.path == p));
+        if let Some(i) = at { self.files.pick(i); self.look.reveal = true }
     }
 
     /// Puts the open folder at the top of the recent ones.
@@ -304,6 +305,31 @@ impl Bridge {
 impl Bridge {
     /// As if the filter had just run, and taken this long.
     pub fn filtered_just_now(&mut self, took: Duration) { self.refilter.just_ran(took) }
+}
+
+fn look_for_drives(ctx: &egui::Context, source: Arc<dyn drives::Source>) -> Drives {
+    let repaint = ctx.clone();
+    Drives::new(source, drives::LIMIT, move || repaint.request_repaint())
+}
+
+/// Where the app starts.
+struct Start {
+    folder: PathBuf,
+    /// To be selected there.
+    file: Option<PathBuf>,
+    /// The last folder isn't there now. It stays the last one: its drive may be back next time.
+    keep_last: bool,
+}
+
+impl Start {
+    /// What was asked for, or else the last folder, or else Pictures or home.
+    fn choose(ctx: &egui::Context, asked: Option<PathBuf>, last: Option<&PathBuf>, home: &Path) -> Start {
+        let asked = asked.and_then(|p| if disk::is_dir(&p) { Some((p, None)) } else if disk::is_file(&p) { Some((p.parent()?.into(), Some(p))) } else { None });
+        if let Some((folder, file)) = asked { return Start { folder, file, keep_last: false } }
+        if let Some(p) = last.filter(|p| answers(ctx, p)) { return Start { folder: p.clone(), file: None, keep_last: false } }
+        let pictures = home.join("Pictures");
+        Start { folder: if disk::is_dir(&pictures) { pictures } else { home.into() }, file: None, keep_last: last.is_some() }
+    }
 }
 
 /// Whether this folder can be opened now. A drive that is off or asleep could keep the
