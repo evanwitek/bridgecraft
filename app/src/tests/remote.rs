@@ -544,6 +544,15 @@ fn picture_while(r: &mut Room, go: impl FnOnce(&mut Room)) -> Reply {
     asking.join().unwrap()
 }
 
+/// What was asked for was the view before.
+#[test]
+fn a_picture_is_never_of_the_next_view() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    let got = picture_while(&mut r, |r| r.b.act(Act::View(View::Details)));
+    assert!(got.unwrap_err().contains("moved on"));
+}
+
 /// Such as "Check before sharing", which says what photos tell about the person.
 #[test]
 fn what_opens_after_a_picture_was_asked_for_is_not_in_it() {
