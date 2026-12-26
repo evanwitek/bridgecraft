@@ -215,7 +215,7 @@ fn pictures_dont_say_what_a_drive_is_called() {
     let named = |k: &mut Desk| k.s.rest(&mut k.b).iter().filter(|t| t.text.contains("Work Drive")).count();
     k.b.look.left_top = 1;
     k.s.rest(&mut k.b);
-    until(&mut k.b, "its name", |b| b.drives.list().iter().any(|d| d.label() == "Work Drive"));
+    until(&mut k.b, "its name", |b| b.sidebar.drives.list().iter().any(|d| d.label() == "Work Drive"));
     k.b.look.left_top = 0;
     assert_eq!(named(&mut k), 2, "the heading and Favorites");
     let picture = k.b.remote.pose();

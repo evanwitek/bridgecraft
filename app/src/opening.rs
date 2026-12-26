@@ -1,14 +1,16 @@
 //! Listing folders away from the window's thread. A quick folder is there in the
 //! same frame. A slow one, such as on a drive that doesn't answer, leaves the window free.
 use crate::app::Bridge;
+use crate::draw::Icon;
 use crate::text::{place_name, short};
-use bridgecraft_core::{arranged, background, deep};
+use bridgecraft_core::{arranged, background, deep, disk};
 use bridgecraft_core::clock::Instant;
-use bridgecraft_core::drives::{self, COMPUTER};
+use bridgecraft_core::drives::{self, Drives, COMPUTER};
 use bridgecraft_core::entry::{self, Entry, Kind};
 use bridgecraft_core::library::{Place, Source};
 use bridgecraft_core::rename::CutOff;
 use eframe::egui;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -82,6 +84,32 @@ pub struct Branch { pub folders: Vec<PathBuf>, pub note: &'static str, stale: bo
 /// The question under way, and whether it was for hidden folders as well.
 type Asked = (bool, Receiver<Option<Vec<PathBuf>>>);
 
+/// What the sidebar lists: the usual folders, the drives and the tree.
+pub struct Sidebar {
+    /// Desktop, Documents and the like.
+    pub standard: Vec<(Icon, PathBuf)>,
+    /// The folders inside each folder that was opened in the tree.
+    pub tree: HashMap<PathBuf, Branch>,
+    pub drives: Drives,
+    /// Which list of drives is shown, when they are.
+    shown_drives: u64,
+}
+
+impl Sidebar {
+    pub fn new(home: &Path, drives: Drives) -> Sidebar { Sidebar { standard: standard_folders(home), tree: HashMap::new(), drives, shown_drives: 0 } }
+    /// The tree is read again, bit by bit as it is drawn. Until then it stays as it was.
+    pub fn wilt(&mut self) { for b in self.tree.values_mut() { b.stale = true } }
+    /// The tree starts again, but doesn't ask a second time where an answer is still to come.
+    pub fn replant(&mut self) { for b in self.tree.values_mut() { (b.stale, b.folders, b.note) = (true, vec![], "Opening…") } }
+}
+
+/// The folders most people have, where they exist.
+fn standard_folders(home: &Path) -> Vec<(Icon, PathBuf)> {
+    let movies = if cfg!(target_os = "macos") { "Movies" } else { "Videos" };
+    [(Icon::Home, ""), (Icon::Screen, "Desktop"), (Icon::Page, "Documents"), (Icon::Download, "Downloads"), (Icon::Film, movies), (Icon::Picture, "Pictures")]
+        .map(|(i, n)| (i, if n.is_empty() { home.to_path_buf() } else { home.join(n) })).into_iter().filter(|(_, p)| disk::is_dir(p)).collect()
+}
+
 /// Runs `work` on a thread of its own, since any of them may get stuck.
 pub fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
     let (send, answer) = mpsc::channel();
@@ -100,7 +128,7 @@ impl Bridge {
     /// What to call a place on its own.
     pub fn name_of(&self, place: &Place) -> String {
         match place {
-            Place::Folder(p) => match self.drives.get(p) {
+            Place::Folder(p) => match self.sidebar.drives.get(p) {
                 // What the drive's volume is called isn't for assistants.
                 Some(d) if self.remote.is_posing() => d.plain_label(),
                 Some(d) => d.label(),
@@ -112,11 +140,11 @@ impl Bridge {
     }
 
     fn start_opening(&self, source: Source) -> Opening {
-        let (drives, with_hidden, what) = (self.drives.source.clone(), self.look.hidden_files, source.clone());
+        let (drives, with_hidden, what) = (self.sidebar.drives.source.clone(), self.look.hidden_files, source.clone());
         let place = match &source { Source::Folder(p) | Source::Deep(p) => Some(p.clone()), Source::Files(_) => None };
-        let root = place.as_ref().and_then(|p| self.drives.root_of(p));
+        let root = place.as_ref().and_then(|p| self.sidebar.drives.root_of(p));
         // This text can stay, also while a picture is taken for an assistant.
-        let name = root.as_ref().and_then(|r| self.drives.get(r)).map_or(String::new(), |d| d.plain_label());
+        let name = root.as_ref().and_then(|r| self.sidebar.drives.get(r)).map_or(String::new(), |d| d.plain_label());
         let config = self.config.clone();
         let walk = matches!(source, Source::Deep(_)).then(|| Walk { stop: Arc::default(), so_far: Arc::default(), stopped: false });
         let tell = walk.as_ref().map(|w| (w.stop.clone(), w.so_far.clone()));
@@ -139,7 +167,7 @@ impl Bridge {
     pub fn load(&mut self) {
         self.remote.moved_on();
         self.thumbs.clear();
-        self.wilt();
+        self.sidebar.wilt();
         self.open.trouble = None;
         self.open.set_aside();
         if self.at_computer() { return self.show_drives() }
@@ -218,22 +246,17 @@ impl Bridge {
 
     /// Lists the drives as they are known now.
     fn show_drives(&mut self) {
-        self.shown_drives = self.drives.version();
+        self.sidebar.shown_drives = self.sidebar.drives.version();
         self.watcher.rest();
-        self.files.replace(self.drives.list().iter().map(|d| d.entry()).collect());
+        self.files.replace(self.sidebar.drives.list().iter().map(|d| d.entry()).collect());
         self.open.listed = Some(Place::Computer);
     }
-    pub fn collect_drives(&mut self) { if self.at_computer() && self.shown_drives != self.drives.version() { self.show_drives() } }
-
-    /// The tree is read again, bit by bit as it is drawn. Until then it stays as it was.
-    pub fn wilt(&mut self) { for b in self.tree.values_mut() { b.stale = true } }
-    /// The tree starts again, but doesn't ask a second time where an answer is still to come.
-    pub fn replant(&mut self) { for b in self.tree.values_mut() { (b.stale, b.folders, b.note) = (true, vec![], "Opening…") } }
+    pub fn collect_drives(&mut self) { if self.at_computer() && self.sidebar.shown_drives != self.sidebar.drives.version() { self.show_drives() } }
 
     /// The folders in a folder of the tree.
     pub fn branch(&mut self, p: &Path) -> &Branch {
-        let (drives, hidden) = (&self.drives, self.look.hidden_files);
-        let b = self.tree.entry(p.into()).or_insert_with(|| Branch { stale: true, note: "Opening…", ..Branch::default() });
+        let (drives, hidden) = (&self.sidebar.drives, self.look.hidden_files);
+        let b = self.sidebar.tree.entry(p.into()).or_insert_with(|| Branch { stale: true, note: "Opening…", ..Branch::default() });
         let mut wait = Duration::ZERO;
         if b.stale && b.asked.is_none() {
             let (at, source, is_root) = (p.to_path_buf(), drives.source.clone(), drives.get(p).is_some());

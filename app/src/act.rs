@@ -198,7 +198,7 @@ impl Bridge {
     fn up(&mut self) {
         let Place::Folder(p) = &self.history.place else { return };
         // Above a drive is the computer, wherever the system keeps the drive.
-        let up = p.parent().filter(|_| !self.drives.is_root(p)).map_or(Place::Computer, |up| Place::Folder(up.into()));
+        let up = p.parent().filter(|_| !self.sidebar.drives.is_root(p)).map_or(Place::Computer, |up| Place::Folder(up.into()));
         self.act(Act::Go(up))
     }
 

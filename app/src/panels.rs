@@ -113,11 +113,11 @@ impl Bridge {
 
     fn favorites(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.computer_row(ui, acts);
-        for (icon, p) in self.standard.clone() { self.place_row(ui, icon, &p, false, acts) }
+        for (icon, p) in self.sidebar.standard.clone() { self.place_row(ui, icon, &p, false, acts) }
         if !self.library.favorites.is_empty() { ui.separator(); }
         for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, false, acts) }
         if let Place::Folder(p) = &self.history.place {
-            if !self.standard.iter().any(|s| s.1 == *p) && !self.library.favorites.contains(p) {
+            if !self.sidebar.standard.iter().any(|s| s.1 == *p) && !self.library.favorites.contains(p) {
                 ui.add_space(6.0);
                 if ui.button("Add this folder").clicked() { acts.push(Act::Favorite(p.clone())) }
             }
@@ -132,7 +132,7 @@ impl Bridge {
     fn computer(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let id = ui.make_persistent_id("computer");
         egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true).show_header(ui, |ui| self.computer_row(ui, acts)).body(|ui| {
-            for d in self.drives.list() { self.folder(ui, &d.path, acts) }
+            for d in self.sidebar.drives.list() { self.folder(ui, &d.path, acts) }
             let home = self.home.clone();
             self.folder(ui, &home, acts);
         });
@@ -142,7 +142,7 @@ impl Bridge {
     /// among the favorites it could be taken for taking it off the list.
     fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, in_tree: bool, acts: &mut Vec<Act>) {
         let here = self.history.place == Place::Folder(p.to_path_buf());
-        let r = if let Some(d) = self.drives.get(p) {
+        let r = if let Some(d) = self.sidebar.drives.get(p) {
             // The system isn't asked for an icon, because it might have to wait for the drive.
             let (note, tint) = if d.is_away() { (d.says(), color::MUTED) } else { ("", color::TEXT) };
             tinted_row(ui, (Icon::Drive, None), &self.name_of(&Place::Folder(p.into())), note, here, tint)
@@ -150,14 +150,14 @@ impl Bridge {
             let system = self.thumbs.icon(p, Kind::Folder);
             wide_row(ui, (icon, system), &file_name(p), "", here)
         };
-        if self.drives.get(p).is_none_or(|d| !d.is_away()) { self.drop_here(ui, &r, p) }
+        if self.sidebar.drives.get(p).is_none_or(|d| !d.is_away()) { self.drop_here(ui, &r, p) }
         let r = r.on_hover_text(p.display().to_string());
         if r.clicked() { acts.push(Act::Go(Place::Folder(p.to_path_buf()))) }
         let kept = self.library.favorites.iter().any(|f| f == p);
         let can_go = in_tree && self.can_bin_folder(p);
         // The row has the keyboard after Tab, and then the usual key is about this folder.
         if can_go && r.has_focus() && Command::Bin.shortcut().is_some_and(|k| ui.input_mut(|i| i.consume_shortcut(&k))) { acts.push(Act::AskBinFolder(p.to_path_buf())) }
-        let can_keep = kept || !self.standard.iter().any(|s| s.1 == p);
+        let can_keep = kept || !self.sidebar.standard.iter().any(|s| s.1 == p);
         if !can_keep && !can_go { return }
         r.context_menu(|ui| {
             if can_keep && ui.button(if kept { "Remove from Favorites" } else { "Add to Favorites" }).clicked() { acts.push(Act::Favorite(p.to_path_buf())); ui.close() }

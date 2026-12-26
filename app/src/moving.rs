@@ -100,7 +100,7 @@ impl Bridge {
         // Those that came back are what one wants to see.
         if g.back { self.files.selected = done.moved.iter().map(|s| s.to.clone()).collect() }
         self.load();
-        self.wilt();
+        self.sidebar.wilt();
         self.message = said(&name_of(&g.to), g.back, &done);
     }
 
@@ -137,7 +137,7 @@ impl Bridge {
         ui.add_space(4.0);
         let here = match &self.history.place { bridgecraft_core::library::Place::Folder(p) => p.clone(), _ => PathBuf::new() };
         let mut known: Vec<PathBuf> = vec![];
-        for p in self.library.favorites.iter().chain(&self.library.recent).chain(self.standard.iter().map(|s| &s.1)) { if *p != here && !known.contains(p) && known.len() < LISTED { known.push(p.clone()) } }
+        for p in self.library.favorites.iter().chain(&self.library.recent).chain(self.sidebar.standard.iter().map(|s| &s.1)) { if *p != here && !known.contains(p) && known.len() < LISTED { known.push(p.clone()) } }
         for p in known {
             let path = p.display().to_string();
             // Two folders can have one name, so what is around it is said too.

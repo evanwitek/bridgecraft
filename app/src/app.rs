@@ -1,6 +1,5 @@
 //! What the window knows, and how it takes in what happens in the background.
 use crate::act::Act;
-use crate::draw::Icon;
 use crate::fetch::{Fetching, Plan};
 use crate::history::History;
 use crate::listing::Listing;
@@ -12,7 +11,7 @@ use crate::saver::SavedLibrary;
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
 use crate::tagger::{Did, Tagger};
-use crate::opening::{Branch, OpenPlace, Patience};
+use crate::opening::{OpenPlace, Patience, Sidebar};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
 use crate::together::Together;
@@ -26,7 +25,7 @@ use bridgecraft_core::library::{Library, Place};
 use bridgecraft_core::drives::{self, Drives};
 use bridgecraft_core::{fsutil, handoff};
 use eframe::egui;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -134,13 +133,7 @@ pub struct Bridge {
     pub library: SavedLibrary,
     pub config: PathBuf,
     pub home: PathBuf,
-    /// Desktop, Documents and the like.
-    pub standard: Vec<(Icon, PathBuf)>,
-    /// The folders inside each folder that was opened in the tree.
-    pub tree: HashMap<PathBuf, Branch>,
-    pub drives: Drives,
-    /// Which list of drives is shown, when they are.
-    pub shown_drives: u64,
+    pub sidebar: Sidebar,
     pub patience: Patience,
     pub open: OpenPlace,
     pub apps: Vec<handoff::App>,
@@ -188,7 +181,7 @@ impl Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
             review: false, closeup: Default::default(), message, taking_back: Default::default(), library,
-            standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
+            sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, together: Together::new(),
             #[cfg(debug_assertions)]
@@ -286,7 +279,7 @@ impl Bridge {
         }
         let Some(entries) = listing else { return };
         let folders = |all: &[Entry]| all.iter().filter(|e| e.kind == Kind::Folder).map(|e| e.path.clone()).collect::<HashSet<_>>();
-        if folders(&entries) != folders(&self.files.entries) { self.wilt() }
+        if folders(&entries) != folders(&self.files.entries) { self.sidebar.wilt() }
         self.open.trouble = None;
         // Something that assistants may not see could have come in while a picture is taken.
         self.remote.moved_on();
@@ -297,7 +290,7 @@ impl Bridge {
     /// Shows or hides hidden files, here and in the tree, and remembers which.
     pub fn show_hidden(&mut self, on: bool) {
         self.look.hidden_files = on;
-        self.replant();
+        self.sidebar.replant();
         self.load();
         if let Err(e) = fsutil::remember(&hidden_files(&self.config), on) { self.message = format!("This won't be remembered: {e}") }
     }
@@ -349,13 +342,6 @@ impl Bridge {
 /// There when the person asked to see hidden files. It holds nothing.
 fn hidden_files(config: &Path) -> PathBuf { config.join("show-hidden-files") }
 
-/// The folders most people have, where they exist.
-fn standard_folders(home: &Path) -> Vec<(Icon, PathBuf)> {
-    let movies = if cfg!(target_os = "macos") { "Movies" } else { "Videos" };
-    [(Icon::Home, ""), (Icon::Screen, "Desktop"), (Icon::Page, "Documents"), (Icon::Download, "Downloads"), (Icon::Film, movies), (Icon::Picture, "Pictures")]
-        .map(|(i, n)| (i, if n.is_empty() { home.to_path_buf() } else { home.join(n) })).into_iter().filter(|(_, p)| disk::is_dir(p)).collect()
-}
-
 impl eframe::App for Bridge {
     /// Runs before each frame, and also while the window is hidden behind others.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -387,7 +373,7 @@ impl Bridge {
         self.collect_downloads();
         self.collect_updates();
         self.collect_room();
-        self.drives.watch(self.at_computer() || self.look.left_open && self.look.left_top == 1);
+        self.sidebar.drives.watch(self.at_computer() || self.look.left_open && self.look.left_top == 1);
         if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);
         if self.look.view != View::Map || self.review || self.in_room() { self.streets.rest() }

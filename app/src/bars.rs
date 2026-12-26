@@ -281,7 +281,7 @@ impl Bridge {
         const ARROW: f32 = 16.0;
         paint_icon(ui, what);
         if self.open.inside && ui.button(RichText::new("With subfolders").color(color::GOLD)).on_hover_text("Files of all folders inside this one are shown. Click to show only its own").clicked() { acts.push(Act::Inside(false)) }
-        let root = p.and_then(|p| self.drives.root_of(p));
+        let root = p.and_then(|p| self.sidebar.drives.root_of(p));
         let mut parts: Vec<Place> = p.into_iter().flat_map(Path::ancestors).take_while(|a| root.as_ref().is_none_or(|r| a.starts_with(r))).map(|a| Place::Folder(a.into())).collect();
         parts.push(Place::Computer);
         parts.reverse();
