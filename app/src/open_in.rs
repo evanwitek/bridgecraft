@@ -1,6 +1,7 @@
 //! Opening files: a folder here, and files in their usual app or one from "Open in".
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
+use crate::collections::set_listed;
 use crate::fetch::Plan;
 use crate::text::count;
 use bridgecraft_core::entry::Kind;
@@ -72,6 +73,6 @@ impl Bridge {
     fn switch_app(&mut self, app: handoff::App) {
         let had = self.library.droplets.contains(&app.path);
         self.message = if had { format!("{} is no longer in \"Open in\"", app.name) } else { format!("Added {0}. Select photos, then \"Open in\" and {0} gives them to it", app.name) };
-        self.change_library(move |l| { l.droplets.retain(|d| *d != app.path); if !had { l.droplets.push(app.path.clone()) } });
+        self.change_library(move |l| set_listed(&mut l.droplets, &app.path, !had));
     }
 }

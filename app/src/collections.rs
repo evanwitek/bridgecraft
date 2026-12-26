@@ -1,12 +1,18 @@
 //! Favorites and collections. They only name files, and never touch them.
 use crate::app::Bridge;
 use bridgecraft_core::library::Place;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+/// Takes a path out of one of the library's lists, or puts it at the end of it.
+pub fn set_listed(list: &mut Vec<PathBuf>, p: &Path, listed: bool) {
+    list.retain(|x| x != p);
+    if listed { list.push(p.into()) }
+}
 
 impl Bridge {
     pub fn toggle_favorite(&mut self, p: PathBuf) {
         let had = self.library.favorites.contains(&p);
-        self.change_library(move |l| { l.favorites.retain(|f| *f != p); if !had { l.favorites.push(p.clone()) } });
+        self.change_library(move |l| set_listed(&mut l.favorites, &p, !had));
     }
 
     /// One without a name isn't made.
