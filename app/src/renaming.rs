@@ -8,6 +8,7 @@ use crate::widgets::first_few;
 use bridgecraft_core::arranged::{self, Left};
 use bridgecraft_core::rename::{self, CutOff, Step};
 use eframe::egui::{self, Ui};
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 type Plan = Result<Vec<Step>, String>;
@@ -24,7 +25,7 @@ struct Preview { files: Vec<PathBuf>, pattern: String, start: usize, version: u6
 /// What can still be taken back: the last rename or move, or one that was cut off.
 #[derive(Default)]
 pub struct TakingBack {
-    /// Set together with `places`, by `remember` and `forget`, since both are about the last move.
+    /// Set together with `places`, by `remember` and `came_back`, since both are about the last move.
     pub undo: Vec<Step>,
     /// The places that moved files had in their folder's own order.
     places: Vec<Left>,
@@ -35,10 +36,12 @@ pub struct TakingBack {
 
 impl TakingBack {
     pub fn remember(&mut self, undo: Vec<Step>, places: Vec<Left>) { (self.undo, self.places) = (undo, places) }
-    /// Nothing is left to take back. Returns the places, which may still need giving back.
-    pub fn forget(&mut self) -> Vec<Left> {
-        self.undo = vec![];
-        std::mem::take(&mut self.places)
+    /// These files are where they were. If the move back stopped halfway, the rest can still come.
+    pub fn came_back(&mut self, moved: &[Step]) {
+        let came: HashSet<&PathBuf> = moved.iter().map(|s| &s.from).collect();
+        self.undo.retain(|s| !came.contains(&s.from));
+        // The order only decides how they are shown, so it can't make a move fail.
+        self.places = arranged::remember(std::mem::take(&mut self.places)).unwrap_or_default();
     }
     /// A move is one that changed folders.
     fn was_a_move(&self) -> bool { self.undo.iter().any(|s| s.from.parent() != s.to.parent()) }
