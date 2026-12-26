@@ -2,7 +2,7 @@
 use crate::act::Act;
 use crate::fetch::{Fetching, Plan};
 use crate::history::History;
-use crate::listing::Listing;
+use crate::listing::{Listing, Refilter};
 use crate::map::MapView;
 use crate::remote::Remote;
 use crate::renaming::{RenameBox, TakingBack};
@@ -17,6 +17,7 @@ use crate::thumbs::{SHARP, Thumbs};
 use crate::together::Together;
 use crate::updates::{Source, Updates};
 use crate::watch::{News, Watcher};
+#[cfg(debug_assertions)]
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::disk;
 use bridgecraft_core::entry::{Entry, Kind};
@@ -142,9 +143,7 @@ pub struct Bridge {
     pub to_bin: fn(&[PathBuf]) -> Result<(), String>,
     pub tagger: Tagger,
     pub watcher: Watcher,
-    /// Tags or facts came in that the filter hasn't seen, when it last ran, and how long that took.
-    news: bool,
-    filtered: (Instant, Duration),
+    refilter: Refilter,
     pub remote: Remote,
     pub streets: Streets,
     pub fetching: Option<Fetching>,
@@ -182,7 +181,7 @@ impl Bridge {
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
             review: false, closeup: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
-            thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
+            thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
@@ -240,17 +239,7 @@ impl Bridge {
             if self.files.facts.get(&p).is_some_and(|was| was.turn != f.turn) { self.thumbs.refresh(&p) }
             changed |= self.files.take_facts(p, ticket, f);
         }
-        self.news |= changed;
-        // Filtering a large folder takes a moment. While its files are being read,
-        // leave most of the time to the window.
-        const LARGE: usize = 1000;
-        const REST: u32 = 5;
-        let (since, took) = self.filtered;
-        if !self.news || (self.files.entries.len() > LARGE && since.elapsed() < took * REST) { return }
-        let start = Instant::now();
-        self.files.refilter();
-        (self.news, self.filtered) = (false, (Instant::now(), start.elapsed()));
-        self.keep_reviewing();
+        if self.refilter.catch_up(&mut self.files, changed) { self.keep_reviewing() }
     }
 
     /// If the picture under review left the view, carries on with the next one.
@@ -314,7 +303,7 @@ impl Bridge {
 #[cfg(test)]
 impl Bridge {
     /// As if the filter had just run, and taken this long.
-    pub fn filtered_just_now(&mut self, took: Duration) { self.filtered = (Instant::now(), took) }
+    pub fn filtered_just_now(&mut self, took: Duration) { self.refilter.just_ran(took) }
 }
 
 /// Whether this folder can be opened now. A drive that is off or asleep could keep the
@@ -374,7 +363,7 @@ impl Bridge {
         self.collect_updates();
         self.collect_room();
         self.sidebar.drives.watch(self.at_computer() || self.look.left_open && self.look.left_top == 1);
-        if self.news { ctx.request_repaint_after(self.filtered.1) }
+        if let Some(wait) = self.refilter.waiting() { ctx.request_repaint_after(wait) }
         self.remote.note_use(&ctx);
         if self.look.view != View::Map || self.review || self.in_room() { self.streets.rest() }
         let mut acts = Vec::new();
