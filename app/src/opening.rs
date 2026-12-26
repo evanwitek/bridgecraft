@@ -169,7 +169,7 @@ impl Bridge {
         self.remote.moved_on();
         self.open.listed = Some(self.history.place.clone());
         let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.open.trouble = Some(why); Default::default() });
-        self.cut_off = cut_off;
+        self.taking_back.cut_off = cut_off;
         self.files.order = order;
         self.files.replace(files);
         // Watching would bring the rest after all.

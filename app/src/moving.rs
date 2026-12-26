@@ -58,7 +58,7 @@ impl Bridge {
 
     pub fn move_back(&mut self) {
         if self.still_saving() { return }
-        let steps = self.undo.clone();
+        let steps = self.taking_back.undo.clone();
         let to = steps.first().and_then(|s| s.to.parent()).map(Path::to_path_buf).unwrap_or_default();
         self.set_off(to, steps.len(), true, false, move |count, stop| Answer::Did(moving::carry_out(moving::plan_back(&steps), false, false, count, stop)));
     }
@@ -91,11 +91,10 @@ impl Bridge {
 
     fn after_moving(&mut self, g: &Going, done: Done) {
         if !done.moved.is_empty() {
-            self.undo = if g.back { vec![] } else { rename::undo(&done.moved) };
             let steps = done.moved.clone();
             let left = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>());
             // The order only decides how they are shown, so it can't make a move fail.
-            if g.back { let _ = arranged::remember(&std::mem::take(&mut self.places)); } else { self.places = left.unwrap_or_default() }
+            if g.back { let _ = arranged::remember(&self.taking_back.forget()); } else { self.taking_back.remember(rename::undo(&done.moved), left.unwrap_or_default()) }
             self.change_library(move |l| l.follow(&steps));
         }
         // Those that came back are what one wants to see.

@@ -1,11 +1,12 @@
 //! Batch renaming and taking it back. The window shows what will happen before anything does.
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
+use crate::cut_off::PuttingBack;
 use crate::text::{count, file_name};
 use crate::theme::color;
 use crate::widgets::first_few;
-use bridgecraft_core::arranged;
-use bridgecraft_core::rename::{self, Step};
+use bridgecraft_core::arranged::{self, Left};
+use bridgecraft_core::rename::{self, CutOff, Step};
 use eframe::egui::{self, Ui};
 use std::path::PathBuf;
 
@@ -19,6 +20,29 @@ pub const PIECES: [(&str, &str); 2] = [("Add number", "{n:3}"), ("Add current na
 
 /// The plan on screen, and what it was made from.
 struct Preview { files: Vec<PathBuf>, pattern: String, start: usize, version: u64, plan: Plan }
+
+/// What can still be taken back: the last rename or move, or one that was cut off.
+#[derive(Default)]
+pub struct TakingBack {
+    /// Set together with `places`, by `remember` and `forget`, since both are about the last move.
+    pub undo: Vec<Step>,
+    /// The places that moved files had in their folder's own order.
+    places: Vec<Left>,
+    /// A rename that stopped halfway in the folder last opened.
+    pub cut_off: Option<CutOff>,
+    pub putting_back: Option<PuttingBack>,
+}
+
+impl TakingBack {
+    pub fn remember(&mut self, undo: Vec<Step>, places: Vec<Left>) { (self.undo, self.places) = (undo, places) }
+    /// Nothing is left to take back. Returns the places, which may still need giving back.
+    pub fn forget(&mut self) -> Vec<Left> {
+        self.undo = vec![];
+        std::mem::take(&mut self.places)
+    }
+    /// A move is one that changed folders.
+    fn was_a_move(&self) -> bool { self.undo.iter().any(|s| s.from.parent() != s.to.parent()) }
+}
 
 impl Bridge {
     /// Always a new one, since the folder may just have changed.
@@ -52,16 +76,17 @@ impl Bridge {
         let lost = arranged::follow(&steps).err();
         self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
         self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
-        self.undo = if undoing { vec![] } else { rename::undo(&steps) };
+        // A rename has no places to give back: it stays in its folder, and the order follows it.
+        self.taking_back.remember(if undoing { vec![] } else { rename::undo(&steps) }, vec![]);
         self.change_library(move |l| l.follow(&steps));
         self.forms.dialog = Dialog::None;
         self.load();
         if let Some(e) = lost { self.message += &format!(". Your own order couldn't be saved: {e}") }
     }
 
-    /// Takes back the last rename or move. A move is one that changed folders.
+    /// Takes back the last rename or move.
     pub fn undo_last(&mut self) {
-        if self.undo.iter().any(|s| s.from.parent() != s.to.parent()) { self.move_back() } else if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) }
+        if self.taking_back.was_a_move() { self.move_back() } else if !self.taking_back.undo.is_empty() { self.run_rename(self.taking_back.undo.clone(), true) }
     }
 
     pub fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {

@@ -18,7 +18,7 @@ impl Bridge {
 
     /// The selected files that can be written to now. Says so if some can't.
     fn writable(&mut self, what: &str, wanted: impl Fn(&std::path::Path) -> bool) -> Vec<PathBuf> {
-        if (self.putting_back.is_some() || self.moving.is_busy()) && self.still_saving() { return vec![] }
+        if (self.taking_back.putting_back.is_some() || self.moving.is_busy()) && self.still_saving() { return vec![] }
         let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder && wanted(&e.path)).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
         let away = files.iter().filter(|f| f.1).count();
         if away > 0 { self.message = format!("{} online only and can't be {what}. Download {} first", if away == 1 { "1 file is".into() } else { format!("{away} files are") }, if away == 1 { "it" } else { "them" }) }
@@ -27,7 +27,7 @@ impl Bridge {
 
     /// Files mustn't move while their tags are being saved, nor while they move already.
     pub fn still_saving(&mut self) -> bool {
-        if self.putting_back.is_some() { self.message = "The old names are still being put back. Try again in a moment.".into(); return true }
+        if self.taking_back.putting_back.is_some() { self.message = "The old names are still being put back. Try again in a moment.".into(); return true }
         if self.moving.is_busy() { self.message = "Files are still being moved. Try again in a moment.".into(); return true }
         let saving = self.tagger.pending > 0;
         if saving { self.message = "Still saving tags. Try again in a moment.".into() }

@@ -156,7 +156,7 @@ fn nothing_can_be_done_to_a_drive() {
     assert_eq!(picked(&k.b).len(), 4);
     for c in [Command::Rename, Command::Bin, Command::NewFolder, Command::Review, Command::Download, Command::TakeOut, Command::Up, Command::MapIn, Command::MapOut, Command::MapFit] { assert!(!c.enabled(&k.b), "{c:?}") }
     for a in [Act::Bin, Act::Rename, Act::NewFolder("x".into()), Act::Tag(Edit::Rating(5)), Act::Review(true), Act::TakeOut, Act::NewCollection("All".into())] { k.b.act(a) }
-    assert!(!k.b.review && k.b.library.collections["All"].is_empty() && k.b.undo.is_empty() && k.b.tagger.pending == 0);
+    assert!(!k.b.review && k.b.library.collections["All"].is_empty() && k.b.taking_back.undo.is_empty() && k.b.tagger.pending == 0);
     let mut there: Vec<_> = fs::read_dir(&*k.d).unwrap().map(|f| f.unwrap().file_name()).collect();
     there.sort();
     assert_eq!(there, ["empty", "one", "slow", "two"]);

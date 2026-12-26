@@ -76,7 +76,7 @@ impl Command {
             NewFolder => b.can_add_folder() && !b.open.inside,
             Duplicates => b.can_add_folder(),
             Up => b.in_folder(),
-            Undo => !b.undo.is_empty() && !b.moving.is_busy(),
+            Undo => !b.taking_back.undo.is_empty() && !b.moving.is_busy(),
             SelectAll => !b.files.shown.is_empty(),
             Back => b.history.can_go(false),
             Forward => b.history.can_go(true),
