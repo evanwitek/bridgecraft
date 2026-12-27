@@ -1,8 +1,7 @@
 //! Staying in the tray of Windows when the window is closed, and starting there at login. Both are
 //! off until someone turns them on, under Window.
 use crate::app::Bridge;
-use crate::updates::Stage;
-use bridgecraft_core::tray::{self, Icon, Said};
+use bridgecraft_core::tray::{Icon, Said};
 use bridgecraft_core::{at_login, disk, fsutil};
 use eframe::egui::{self, ViewportCommand};
 use std::path::{Path, PathBuf};
@@ -51,7 +50,7 @@ impl Tray {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn wait_there() -> bool {
     if !cfg!(windows) { return true }
-    if tray::there_is_another() { return false }
+    if bridgecraft_core::tray::there_is_another() { return false }
     let (send, said) = std::sync::mpsc::channel();
     let icon = Icon::new(move |s| { let _ = send.send(s); });
     icon.rests(true);
@@ -97,7 +96,7 @@ impl Bridge {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             self.ask_about_stars();
             self.tray.leaving = false;
-        } else if self.tray.can_hide() && !self.in_room() && self.updates.stage() != Stage::Replaced {
+        } else if self.tray.can_hide() && !self.in_room() && !self.updates.is_replaced() {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             self.tray.hide(ctx, true);
         }

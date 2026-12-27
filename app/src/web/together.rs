@@ -12,7 +12,6 @@ impl Bridge {
     pub fn join_room(&mut self) {}
     pub fn leave_room(&mut self, _: bool) {}
     pub fn save_room_stars(&mut self) {}
-    pub fn mind_closing(&mut self, _: &egui::Context) {}
     pub fn say_goodbye(&mut self) {}
     pub fn has_unsaved_stars(&self) -> bool { false }
     pub fn ask_about_stars(&mut self) {}

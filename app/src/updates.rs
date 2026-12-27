@@ -112,6 +112,8 @@ impl Updates {
 
     /// Whether this copy can look for updates at all.
     pub fn can(&self) -> bool { self.ask.is_some() }
+    /// The new version runs, and this one is about to go.
+    pub fn is_replaced(&self) -> bool { self.stage() == Stage::Replaced }
     pub fn stage(&self) -> Stage { self.board.lock().unwrap().stage.clone() }
     pub fn by_itself(&self) -> bool { !refusal(&self.config).exists() }
     pub fn set_by_itself(&self, on: bool) -> io::Result<()> { fsutil::remember(&refusal(&self.config), !on) }
@@ -314,7 +316,7 @@ impl Bridge {
     /// Takes in what the thread has to say. The window closes once the new version runs.
     pub fn collect_updates(&mut self) {
         if let Some(m) = self.updates.board.lock().unwrap().message.take() { self.message = m }
-        if self.updates.stage() == Stage::Replaced && !self.is_busy() { self.ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        if self.updates.is_replaced() && !self.is_busy() { self.ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
     }
 
     /// Notes that this version runs, a few frames after it started, and tells the one that updated to it.
