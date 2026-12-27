@@ -1,4 +1,5 @@
 //! What the window knows, and how it takes in what happens in the background.
+use crate::tray::Tray;
 use crate::act::Act;
 use crate::fetch::{Fetching, Plan};
 use crate::history::History;
@@ -155,6 +156,7 @@ pub struct Bridge {
     pub adding: crate::adding::Adding,
     /// What draws the window, if it says so.
     pub graphics: Option<String>,
+    pub tray: Tray,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
 }
@@ -182,7 +184,7 @@ impl Bridge {
             review: false, closeup: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, together: Together::new(),
+            tray: Tray::new(ctx, &config), streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         }
@@ -362,6 +364,7 @@ impl eframe::App for Bridge {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(target_os = "macos")]
         if crate::mac_menu::about_asked() { self.act(crate::act::Act::Ask(Dialog::About)) }
+        self.heed_tray(ctx);
         self.mind_closing(ctx);
         self.answer_assistants(ctx);
         self.report_start();

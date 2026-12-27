@@ -1,4 +1,6 @@
 //! BridgeCraft's engine. No UI here: everything can run headless.
+pub mod at_login;
+pub mod tray;
 pub mod arranged;
 #[cfg(not(target_arch = "wasm32"))]
 mod attributes;

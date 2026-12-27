@@ -45,7 +45,7 @@ impl Bridge {
         for c in [Command::NewFolder, Command::Rename, Command::MoveFiles, Command::Bin] { self.row(ui, acts, c) }
         if crate::WEB { return }
         ui.separator();
-        if ui.button("Quit").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close) }
+        if ui.button("Quit").clicked() { acts.push(Act::Quit) }
     }
 
     fn edit_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -137,7 +137,15 @@ impl Bridge {
         if outlined(ui, |ui| ui.checkbox(&mut on, "Let assistants use this window")).on_hover_text(tip).changed() { acts.push(Act::Assistants(on)) }
         self.locations_choice(ui, acts);
         ui.separator();
+        if crate::tray::THERE { self.tray_choices(ui, acts); ui.separator() }
         if ui.button("Minimize").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
+    }
+
+    fn tray_choices(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let (mut stay, mut start) = (self.stays_in_tray(), self.starts_at_login());
+        let tip = "BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit";
+        if outlined(ui, |ui| ui.checkbox(&mut stay, "Stay in the tray when closed")).on_hover_text(tip).changed() { acts.push(Act::StayInTray(stay)) }
+        if outlined(ui, |ui| ui.checkbox(&mut start, "Start with Windows, in the tray")).changed() { acts.push(Act::StartAtLogin(start)) }
     }
 
     /// For every assistant that uses bridgecraft-mcp, with or without a window.

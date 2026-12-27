@@ -161,14 +161,13 @@ impl Bridge {
         if self.forms.dialog == Dialog::None {
             self.together.room = None;
             self.remote.moved_on();
-            if self.together.quitting { self.ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+            if self.together.quitting { self.quit() }
         }
     }
 
-    /// Closing the window would lose stars, so that asks first as well.
-    pub fn mind_closing(&mut self, ctx: &egui::Context) {
-        if !ctx.input(|i| i.viewport().close_requested()) || self.together.room.as_ref().is_none_or(|r| r.unsaved() == 0) { return }
-        ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+    /// Closing the window would lose them.
+    pub fn has_unsaved_stars(&self) -> bool { self.together.room.as_ref().is_some_and(|r| r.unsaved() > 0) }
+    pub fn ask_about_stars(&mut self) {
         self.together.quitting = true;
         self.forms.dialog = Dialog::LeaveRoom;
     }

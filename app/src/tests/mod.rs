@@ -42,6 +42,7 @@ mod droplets;
 mod dropped;
 mod timeline;
 mod startup;
+mod tray;
 mod updates;
 mod window;
 mod work;

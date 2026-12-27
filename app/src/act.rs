@@ -28,7 +28,7 @@ pub enum Act {
     SaveClean,
     /// Adds an app to "Open in", or takes it out.
     SwitchApp(PathBuf),
-    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), Locations(Locations), Streets(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), /** Hide in the tray of Windows instead of closing. */ StayInTray(bool), StartAtLogin(bool), Quit, Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
     LeaveRoom(bool), SaveRoomStars,
@@ -88,6 +88,9 @@ impl Bridge {
             Act::Inside(on) => self.show_inside(on),
             Act::StopReading => self.open.stop_walk(),
             Act::Assistants(on) => self.let_assistants(on),
+            Act::StayInTray(on) => self.stay_in_tray(on),
+            Act::StartAtLogin(on) => self.start_at_login(on),
+            Act::Quit => self.quit(),
             Act::StartRoom => self.start_room(),
             Act::JoinRoom => self.join_room(),
             Act::LeaveRoom(sure) => self.leave_room(sure),
