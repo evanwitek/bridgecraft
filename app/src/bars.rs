@@ -137,7 +137,7 @@ impl Bridge {
         if outlined(ui, |ui| ui.checkbox(&mut on, "Let assistants use this window")).on_hover_text(tip).changed() { acts.push(Act::Assistants(on)) }
         self.locations_choice(ui, acts);
         ui.separator();
-        if crate::tray::THERE { self.tray_choices(ui, acts); ui.separator() }
+        if crate::tray::THERE { self.tray_choices(ui, acts); ui.separator(); }
         if ui.button("Minimize").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
     }
 
