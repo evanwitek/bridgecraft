@@ -29,7 +29,7 @@ fn change_text((now, then): &(String, Option<String>)) -> String {
 
 impl Bridge {
     /// The one in the open folder, if there is one.
-    pub fn cut_off_here(&self) -> Option<&CutOff> { self.cut_off.as_ref().filter(|c| matches!(&self.history.place, Place::Folder(p) if *p == c.dir)) }
+    pub fn cut_off_here(&self) -> Option<&CutOff> { self.taking_back.cut_off.as_ref().filter(|c| matches!(&self.history.place, Place::Folder(p) if *p == c.dir)) }
 
     /// A line above the files, for as long as it matters.
     pub fn cut_off_line(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -83,19 +83,19 @@ impl Bridge {
         let (Some(c), false) = (self.cut_off_here().cloned(), self.still_saving()) else { return };
         self.message = "Putting the names back…".into();
         let home = self.config.clone();
-        self.putting_back = Some(away(&self.ctx, move || work(&c, &home)));
+        self.taking_back.putting_back = Some(away(&self.ctx, move || work(&c, &home)));
         self.take_put_back(self.patience.files);
     }
 
     /// Takes in how that went, once it is done.
     pub fn take_put_back(&mut self, wait: Duration) {
-        let Some(answer) = &self.putting_back else { return };
+        let Some(answer) = &self.taking_back.putting_back else { return };
         let done = match background::wait(answer, wait) {
             Err(RecvTimeoutError::Timeout) => return,
             Err(RecvTimeoutError::Disconnected) => Err("Couldn't put the names back".into()),
             Ok(done) => done,
         };
-        self.putting_back = None;
+        self.taking_back.putting_back = None;
         self.load();
         self.message = done.unwrap_or_else(|e| e);
     }

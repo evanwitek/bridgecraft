@@ -34,17 +34,17 @@ impl Bridge {
         let Ok(Some((folder, files))) = background::wait(&answer, PATIENCE) else { return self.message = "What you dropped can't be opened now".into() };
         self.act(Act::Go(Place::Folder(folder)));
         self.review = false;
-        self.to_pick = files;
-        if self.opening.is_none() { self.pick_dropped() }
+        self.open.to_pick = files;
+        if self.open.opening.is_none() { self.pick_dropped() }
     }
 
     /// Selects the files that were dropped, once their folder is listed.
     pub fn pick_dropped(&mut self) {
-        let wanted = std::mem::take(&mut self.to_pick);
+        let wanted = std::mem::take(&mut self.open.to_pick);
         if wanted.is_empty() { return }
         let all: Vec<usize> = (0..self.files.shown.len()).filter(|&i| self.files.at(i).is_some_and(|e| wanted.contains(&e.path))).collect();
         let Some(&first) = all.first() else {
-            if self.trouble.is_none() { self.message = "What you dropped is in this folder, but isn't shown now".into() }
+            if self.open.trouble.is_none() { self.message = "What you dropped is in this folder, but isn't shown now".into() }
             return
         };
         self.act(Act::PickAll(all, first));

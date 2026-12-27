@@ -8,9 +8,8 @@ use crate::text::{count, file_name};
 use crate::theme::color;
 use crate::widgets::{first_few, wide_row};
 use bridgecraft_core::moving::{self, Done, Plan};
-use bridgecraft_core::{arranged, background, disk, fsutil::name_of, rename};
+use bridgecraft_core::{background, disk, fsutil::name_of, rename};
 use eframe::egui::{self, Align2, FontId, Id, LayerId, Order, Response, RichText, Stroke, StrokeKind, Ui};
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -59,7 +58,7 @@ impl Bridge {
 
     pub fn move_back(&mut self) {
         if self.still_saving() { return }
-        let steps = self.undo.clone();
+        let steps = self.taking_back.undo.clone();
         let to = steps.first().and_then(|s| s.to.parent()).map(Path::to_path_buf).unwrap_or_default();
         self.set_off(to, steps.len(), true, false, move |count, stop| Answer::Did(moving::carry_out(moving::plan_back(&steps), false, false, count, stop)));
     }
@@ -92,21 +91,15 @@ impl Bridge {
 
     fn after_moving(&mut self, g: &Going, done: Done) {
         if !done.moved.is_empty() {
-            if g.back {
-                // If it stopped halfway, the rest can still come back.
-                let came: HashSet<&PathBuf> = done.moved.iter().map(|s| &s.from).collect();
-                self.undo.retain(|s| !came.contains(&s.from));
-            } else { self.undo = rename::undo(&done.moved) }
             let steps = done.moved.clone();
             let left = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>());
-            // The order only decides how they are shown, so it can't make a move fail.
-            self.places = if g.back { arranged::remember(std::mem::take(&mut self.places)) } else { left }.unwrap_or_default();
+            if g.back { self.taking_back.came_back(&steps) } else { self.taking_back.remember(rename::undo(&steps), left.unwrap_or_default()) }
             self.change_library(move |l| l.follow(&steps));
         }
         // Those that came back are what one wants to see.
         if g.back { self.files.selected = done.moved.iter().map(|s| s.to.clone()).collect() }
         self.load();
-        self.wilt();
+        self.sidebar.wilt();
         self.message = said(&name_of(&g.to), g.back, &done);
     }
 
@@ -143,7 +136,7 @@ impl Bridge {
         ui.add_space(4.0);
         let here = match &self.history.place { bridgecraft_core::library::Place::Folder(p) => p.clone(), _ => PathBuf::new() };
         let mut known: Vec<PathBuf> = vec![];
-        for p in self.library.favorites.iter().chain(&self.library.recent).chain(self.standard.iter().map(|s| &s.1)) { if *p != here && !known.contains(p) && known.len() < LISTED { known.push(p.clone()) } }
+        for p in self.library.favorites.iter().chain(&self.library.recent).chain(self.sidebar.standard.iter().map(|s| &s.1)) { if *p != here && !known.contains(p) && known.len() < LISTED { known.push(p.clone()) } }
         for p in known {
             let path = p.display().to_string();
             // Two folders can have one name, so what is around it is said too.
