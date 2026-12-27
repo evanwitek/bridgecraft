@@ -1,0 +1,2648 @@
+# BridgeCraft in Turkish. One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+Web sitesi: trybridgecraft.com
+
+Source code on GitHub
+GitHub'da kaynak kodu
+
+MIT license
+MIT lisansı
+
+Changelog
+Değişiklik günlüğü
+
+Report a problem
+Sorun bildir
+
+Drawn by {card}
+Çizen: {card}
+
+Close
+Kapat
+
+Version {version}
+Sürüm {version}
+
+Good file. Fetch.
+Aferin dosya. Getir!
+
+A free, open source file browser for creative work.
+Yaratıcı işler için ücretsiz, açık kaynaklı bir dosya tarayıcısı.
+
+Thank you
+Teşekkürler
+
+To everyone who has written code for BridgeCraft:
+BridgeCraft için kod yazan herkese:
+
+Familjen Grotesk font · SIL Open Font License 1.1
+Familjen Grotesk yazı tipi · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+Kaydedilemedi: {why}
+
+This computer has no font for {name}
+Bu bilgisayarda {name} için yazı tipi yok
+
+Assistants can't use this window: {why}
+Asistanlar bu pencereyi kullanamıyor: {why}
+
+Couldn't change what assistants see: {why}
+Asistanların gördükleri değiştirilemedi: {why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+Kaydedilmiş küçük resimlerden {size} temizlendi. Baktığınız fotoğraflar yeniden kaydedilir
+
+Pick an app. Then "Open in" can give it the files you select.
+Bir uygulama seçin. Sonra "Şununla aç" seçtiğiniz dosyaları ona verebilir.
+
+Name, or where the program is
+Ad veya programın yeri
+
+Looking for apps…
+Uygulamalar aranıyor…
+
+No app like that. You can also type where the program is.
+Böyle bir uygulama yok. Programın yerini de yazabilirsiniz.
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft onu yalnızca siz seçince başlatır; bir yapay zekâ asistanı onu ekleyemez veya başlatamaz.
+
+Couldn't save favorites and collections yet: {why}
+Sık kullanılanlar ve koleksiyonlar henüz kaydedilemedi: {why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+Sıralamanız bu klasörden çıkana kadar burada kalır. Kaydedilemedi: {why}
+
+Couldn't rotate {name}: {why}
+{name} döndürülemedi: {why}
+
+Couldn't tag {name}: {why}
+{name} işaretlenemedi: {why}
+
+This won't be remembered: {why}
+Bu hatırlanmayacak: {why}
+
+Newest first
+En yeni önce
+
+Oldest first
+En eski önce
+
+Your own order
+Kendi sıralamanız
+
+Name
+Ad
+
+Date modified
+Değiştirilme tarihi
+
+Size
+Boyut
+
+Type
+Tür
+
+Thumbnails
+Küçük resimler
+
+Details
+Ayrıntılar
+
+List
+Liste
+
+Filmstrip
+Film şeridi
+
+Timeline
+Zaman çizelgesi
+
+Map
+Harita
+
+File
+Dosya
+
+Edit
+Düzen
+
+View
+Görünüm
+
+Label
+Etiket
+
+Tools
+Araçlar
+
+Window
+Pencere
+
+Help
+Yardım
+
+Open in
+Şununla aç
+
+Quit
+Çık
+
+Grid lines
+Izgara çizgileri
+
+Sharp thumbnails
+Keskin küçük resimler
+
+Show hidden files
+Gizli dosyaları göster
+
+Show files of subfolders
+Alt klasörlerdeki dosyaları göster
+
+Sort by
+Sırala
+
+Street map from the internet
+İnternetten sokak haritası
+
+Descending
+Azalan
+
+Reject
+Reddet
+
+No label
+Etiket yok
+
+Batch rename…
+Toplu yeniden adlandır…
+
+Add to collection
+Koleksiyona ekle
+
+Keep filters when changing folder
+Klasör değişince filtreleri koru
+
+Left panels
+Sol paneller
+
+Right panels
+Sağ paneller
+
+Language
+Dil
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+bridgecraft-mcp ile kurduğunuz bir yapay zekâ asistanı, bu pencerenin gösterdiklerini görebilir ve değiştirebilir
+
+Let assistants use this window
+Asistanlar bu pencereyi kullanabilsin
+
+Minimize
+Küçült
+
+Same as the computer
+Bilgisayarla aynı
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft bu durumda hemen açılır. Saatin yanındaki simgesi pencereyi yeniden açar ve Çık seçeneği içerir
+
+Stay in the tray when closed
+Kapatınca tepside kalsın
+
+Start with Windows, in the tray
+Windows ile birlikte, tepside başlasın
+
+Photo locations for assistants
+Asistanlar için fotoğraf konumları
+
+Private
+Gizli
+
+Full
+Tam
+
+Clear filters
+Filtreleri temizle
+
+Default app
+Varsayılan uygulama
+
+Take {name} out of this menu
+{name} öğesini bu menüden çıkar
+
+{path} isn't there now
+{path} artık yok
+
+No Craft or Adobe apps found
+Craft veya Adobe uygulaması bulunamadı
+
+Opens every selected file
+Seçili tüm dosyaları açar
+
+Add an app…
+Uygulama ekle…
+
+Create one in the Collections tab
+Koleksiyonlar sekmesinde bir tane oluşturun
+
+Quick thumbnails, for less memory
+Hızlı küçük resimler, daha az bellek için
+
+Recent folders
+Son klasörler
+
+Click to reverse
+Ters çevirmek için tıklayın
+
+Sort by date taken
+Çekim tarihine göre sırala
+
+Descending. Click to reverse
+Azalan. Ters çevirmek için tıklayın
+
+Ascending. Click to reverse
+Artan. Ters çevirmek için tıklayın
+
+Filter by rating or label
+Derecelendirmeye veya etikete göre süz
+
+Find in this view
+Bu görünümde bul
+
+With subfolders
+Alt klasörlerle
+
+Files of all folders inside this one are shown. Click to show only its own
+Bunun içindeki tüm klasörlerin dosyaları gösterilir. Yalnızca kendi dosyalarını göstermek için tıklayın
+
+Thumbnails only
+Yalnızca küçük resimler
+
+Hide names and ratings
+Adları ve derecelendirmeleri gizle
+
+Stop downloading
+İndirmeyi durdur
+
+Stop reading folders
+Klasörleri okumayı durdur
+
+Stop moving files
+Dosya taşımayı durdur
+
+Larger
+Büyüt
+
+Thumbnail size: {size}
+Küçük resim boyutu: {size}
+
+Smaller
+Küçült
+
+Assistants allowed.
+Asistanlara izin verildi.
+
+Reading folders: {n} files so far.
+Klasörler okunuyor: şimdiye kadar {n} dosya. | Klasörler okunuyor: şimdiye kadar {n} dosya.
+
+{n} items
+{n} öğe | {n} öğe
+
+{n} not on the timeline
+{n} öğe zaman çizelgesinde yok | {n} öğe zaman çizelgesinde yok
+
+{n} hidden by filters
+{n} öğe filtrelerle gizlendi | {n} öğe filtrelerle gizlendi
+
+{n} selected
+{n} seçili | {n} seçili
+
+Saving {n} tags…
+{n} işaret kaydediliyor… | {n} işaret kaydediliyor…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+Tam: bağladığınız asistanlar fotoğraflarınızın tam olarak nerede çekildiğini görebilir ve bunu onları çalıştıran şirkete gönderebilir.
+
+{percent} of a smaller copy. The full picture can't be read
+{percent} daha küçük bir kopyadan. Tam resim okunamıyor
+
+{percent} Reading the full picture…
+{percent} Tam resim okunuyor…
+
+Open
+Aç
+
+Review full size
+Tam boyutta incele
+
+Rename…
+Yeniden adlandır…
+
+Move to {trash}…
+{trash} içine taşı…
+
+New folder…
+Yeni klasör…
+
+Undo rename or move
+Yeniden adlandırmayı veya taşımayı geri al
+
+Move or copy to folder…
+Klasöre taşı veya kopyala…
+
+Select all
+Tümünü seç
+
+Select none
+Seçimi kaldır
+
+Up one folder
+Üst klasör
+
+Back
+Geri
+
+Forward
+İleri
+
+Refresh
+Yenile
+
+Remove from collection
+Koleksiyondan çıkar
+
+Find duplicates…
+Yinelenenleri bul…
+
+Check before sharing…
+Paylaşmadan önce denetle…
+
+Review with a friend…
+Bir arkadaşla incele…
+
+Move one place earlier
+Bir sıra öne al
+
+Move one place later
+Bir sıra geriye al
+
+Add to or take out of "Open in"
+"Şununla aç" menüsüne ekle veya menüden çıkar
+
+Clear saved thumbnails
+Kaydedilmiş küçük resimleri temizle
+
+Rotate left
+Sola döndür
+
+Rotate right
+Sağa döndür
+
+Show the photo at 100%, or all of it
+Fotoğrafı %100 göster veya tamamını göster
+
+Zoom in on the photo
+Fotoğrafı yakınlaştır
+
+Zoom out of the photo
+Fotoğrafı uzaklaştır
+
+Zoom in on the map
+Haritayı yakınlaştır
+
+Zoom out of the map
+Haritayı uzaklaştır
+
+Fit all photos on the map
+Tüm fotoğrafları haritaya sığdır
+
+Keyboard shortcuts
+Klavye kısayolları
+
+Download…
+İndir…
+
+Check for updates
+Güncellemeleri denetle
+
+About BridgeCraft
+BridgeCraft hakkında
+
+Put the old names back
+Eski adları geri koy
+
+Show hidden files again
+Gizli dosyaları yeniden göster
+
+{name}  (a copy of tags, goes away)
+{name}  (işaret kopyası, kalkacak)
+
+{name}  (hidden now)
+{name}  (şu an gizli)
+
+{from}  to  {to}
+{from}  →  {to}
+
+A rename in this folder was cut off before it was done.
+Bu klasördeki bir yeniden adlandırma bitmeden kesildi.
+
+Some files here are hidden, since a rename was cut off.
+Yeniden adlandırma yarıda kaldığı için buradaki bazı dosyalar gizli.
+
+No name can be put back.
+Geri konabilecek ad yok.
+
+This changes {n} files, tag files included:
+Bu işlem {n} dosyayı değiştirir, işaret dosyaları dahil: | Bu işlem {n} dosyayı değiştirir, işaret dosyaları dahil:
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+{n} dosya şu anki adını koruyor; çünkü sonradan bir değişiklik oldu ya da BridgeCraft hangisinin hangisi olduğunu ayırt edemiyor. | {n} dosya şu anki adını koruyor; çünkü sonradan bir değişiklik oldu ya da BridgeCraft hangisinin hangisi olduğunu ayırt edemiyor.
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+İşaret dosyalarının yanında değil: {names}. İşaret dosyaları, silinmedilerse başka bir adla kalır.
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+İşaret dosyalarının yanında değil: {names} ve {n} tane daha. İşaret dosyaları, silinmedilerse başka bir adla kalır. | İşaret dosyalarının yanında değil: {names} ve {n} tane daha. İşaret dosyaları, silinmedilerse başka bir adla kalır.
+
+Tags stay with their files, and nothing is replaced.
+İşaretler dosyalarıyla kalır ve hiçbir şeyin üzerine yazılmaz.
+
+Nothing is replaced.
+Hiçbir şeyin üzerine yazılmaz.
+
+If you keep these names, the old ones are forgotten.
+Bu adları korursanız eskileri unutulur.
+
+Put back
+Geri koy
+
+Show again
+Yeniden göster
+
+Keep these names
+Bu adları koru
+
+Later
+Sonra
+
+The hidden files are here again
+Gizli dosyalar yeniden burada
+
+The old names are back, but not for {n} files
+Eski adlar geri geldi, ancak {n} dosya için gelmedi | Eski adlar geri geldi, ancak {n} dosya için gelmedi
+
+The old names are back
+Eski adlar geri geldi
+
+The names stay as they are
+Adlar olduğu gibi kalıyor
+
+Putting the names back…
+Adlar geri konuyor…
+
+Couldn't put the names back
+Adlar geri konamadı
+
+Rename files
+Dosyaları yeniden adlandır
+
+New folder
+Yeni klasör
+
+Move to {trash}
+{trash} içine taşı
+
+Move folder to {trash}
+Klasörü {trash} içine taşı
+
+Move or copy to folder
+Klasöre taşı veya kopyala
+
+Names already taken
+Zaten kullanılan adlar
+
+Could run a program
+Bir program çalıştırabilir
+
+Online only
+Yalnızca çevrimiçi
+
+Download
+İndir
+
+Street map
+Sokak haritası
+
+Review with a friend
+Bir arkadaşla incele
+
+Leave the room
+Odadan ayrıl
+
+Find duplicates
+Yinelenenleri bul
+
+Check before sharing
+Paylaşmadan önce denetle
+
+Add an app to "Open in"
+"Şununla aç" menüsüne uygulama ekle
+
+Folder name
+Klasör adı
+
+Create
+Oluştur
+
+Move {n} items to the {trash}?
+{n} öğe {trash} içine taşınsın mı? | {n} öğe {trash} içine taşınsın mı?
+
+Here that is a folder of this page, next to the samples.
+Burada bu, örneklerin yanındaki, bu sayfaya ait bir klasördür.
+
+Tags stay with their files. You can restore them from there.
+İşaretler dosyalarıyla kalır. Oradan geri yükleyebilirsiniz.
+
+Move the folder {name} and everything in it to the {trash}?
+{name} klasörü ve içindeki her şey {trash} içine taşınsın mı?
+
+You can restore it from there.
+Oradan geri yükleyebilirsiniz.
+
+Download {n} files?
+{n} dosya indirilsin mi? | {n} dosya indirilsin mi?
+
+BridgeCraft can't check what is in a file before it is here.
+BridgeCraft, bir dosya buraya gelmeden içinde ne olduğunu denetleyemez.
+
+Only open it if you know where it came from.
+Yalnızca nereden geldiğini biliyorsanız açın.
+
+Open anyway
+Yine de aç
+
+Download and open
+İndir ve aç
+
+Open {n} files? It could run a program instead of showing a document.
+{n} dosya açılsın mı? Belge göstermek yerine bir program çalıştırabilir. | {n} dosya açılsın mı? Belge göstermek yerine bir program çalıştırabilir.
+
+Open {n} files? That downloads what isn't on this computer yet.
+{n} dosya açılsın mı? Bu, henüz bu bilgisayarda olmayanları indirir. | {n} dosya açılsın mı? Bu, henüz bu bilgisayarda olmayanları indirir.
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+{n} dosya {app} ile açılsın mı? Belge göstermek yerine bir program çalıştırabilir. | {n} dosya {app} ile açılsın mı? Belge göstermek yerine bir program çalıştırabilir.
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+{n} dosya {app} ile açılsın mı? Bu, henüz bu bilgisayarda olmayanları indirir. | {n} dosya {app} ile açılsın mı? Bu, henüz bu bilgisayarda olmayanları indirir.
+
+Cancel
+İptal
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+Sığmıyor. BridgeCraft en az {size} boş yer bırakır. Daha az dosya seçin.
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+Harita sağlayıcısı OpenStreetMap hangi bölgeye baktığınızı görebilir, fotoğraflarınızı ise asla.
+
+Turn on
+Aç
+
+Arrow keys
+Ok tuşları
+
+Move the selection, or the map
+Seçimi veya haritayı kaydırır
+
+{first} to {last}
+{first} ile {last} arası
+
+Rate 1 to 5 stars
+1 ile 5 arası yıldız ver
+
+Clear the rating
+Derecelendirmeyi temizle
+
+Red, yellow, green, blue label
+Kırmızı, sarı, yeşil, mavi etiket
+
+In review and in the filmstrip, the number keys work on their own.
+İncelemede ve film şeridinde sayı tuşları tek başına çalışır.
+
+{n} stars
+{n} yıldız | {n} yıldız
+
+Rejected. Click to undo
+Reddedildi. Geri almak için tıklayın
+
+What you dropped can't be opened now
+Bıraktığınız şey şu an açılamıyor
+
+What you dropped is in this folder, but isn't shown now
+Bıraktığınız şey bu klasörde, ama şu an gösterilmiyor
+
+Drop to open
+Açmak için bırakın
+
+Couldn't look through this folder
+Bu klasör taranamadı
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft yarıda kaldı. Kalanları görmek için yeniden bakın
+
+Moved {n} duplicates to the {trash}
+{n} yinelenen {trash} içine taşındı | {n} yinelenen {trash} içine taşındı
+
+One stayed: {why}
+Biri kaldı: {why}
+
+{n} stayed. The first: {why}
+{n} tanesi kaldı. İlki: {why} | {n} tanesi kaldı. İlki: {why}
+
+Moving duplicates to the {trash}…
+Yinelenenler {trash} içine taşınıyor…
+
+Looking for photos and videos: {n} so far
+Fotoğraf ve videolar aranıyor: şimdiye kadar {n}
+
+Comparing {n} of {all} that have the same size as another
+Başka bir dosyayla aynı boyutta olan {all} dosyadan {n} tanesi karşılaştırılıyor
+
+Stop
+Durdur
+
+Look in “{folder}” for photos and videos that are there more than once.
+“{folder}” içinde birden fazla yerde bulunan fotoğrafları ve videoları ara.
+
+Also in the folders inside it
+İçindeki klasörlerde de
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+Yalnızca birebir kopyalar sayılır, adları ne olursa olsun. Yeniden boyutlandırılmış, düzenlenmiş veya yeniden kaydedilmiş olan başka bir fotoğraftır.
+
+Look
+Ara
+
+{n} online only and left out.
+{n} yalnızca çevrimiçi olduğu için dışarıda bırakıldı. | {n} yalnızca çevrimiçi olduğu için dışarıda bırakıldı.
+
+{n} couldn't be read.
+{n} okunamadı. | {n} okunamadı.
+
+No exact copies among {n} files.
+{n} dosya arasında birebir kopya yok. | {n} dosya arasında birebir kopya yok.
+
+{n} sets
+{n} grup | {n} grup
+
+{n} files
+{n} dosya | {n} dosya
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+{files} içinde {sets} birebir kopya. Bunun yerine saklamak istediğiniz fotoğrafa tıklayın.
+
+{n} copies, {size} each
+{n} kopya, her biri {size} | {n} kopya, her biri {size}
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+Yıldızları, etiketleri veya anahtar sözcükleri farklı. Yalnızca saklananınkiler kalır.
+
+Move {n} duplicates to the {trash}? One of each stays.
+{n} yinelenen {trash} içine taşınsın mı? Her birinden biri kalır. | {n} yinelenen {trash} içine taşınsın mı? Her birinden biri kalır.
+
+Yes, move
+Evet, taşı
+
+No
+Hayır
+
+Move {n} duplicates to the {trash}…
+{n} yinelenen {trash} içine taşı… | {n} yinelenen {trash} içine taşı…
+
+All
+Tümü
+
+None
+Hiçbiri
+
+{size} to win back when you empty the {trash}
+{trash} boşaltılınca {size} geri kazanılır
+
+Keep
+Sakla
+
+Duplicate
+Yinelenen
+
+Stays
+Kalır
+
+{mark}: {name}
+{mark}: {name}
+
+Tags can't be read
+İşaretler okunamıyor
+
+{n} keywords
+{n} anahtar sözcük | {n} anahtar sözcük
+
+the disk is almost full
+disk neredeyse dolu
+
+Stopped after {done} of {n} files
+{n} dosyadan {done} tanesinden sonra durduruldu | {n} dosyadan {done} tanesinden sonra durduruldu
+
+Downloading {done} of {all}…
+{all} dosyadan {done} tanesi indiriliyor…
+
+Downloaded {n} files
+{n} dosya indirildi | {n} dosya indirildi
+
+Couldn't download {why}
+İndirilemedi: {why}
+
+There's no telling how much room the disk has.
+Diskte ne kadar yer olduğu bilinmiyor.
+
+The disk has {size} free.
+Diskte {size} boş yer var.
+
+{size} to download.
+{size} indirilecek.
+
+Labels
+Etiketler
+
+Ratings
+Derecelendirmeler
+
+File type
+Dosya türü
+
+Keywords
+Anahtar sözcükler
+
+Copyright
+Telif hakkı
+
+Date created
+Oluşturulma tarihi
+
+Orientation
+Yönelim
+
+Aspect ratio
+En boy oranı
+
+Color mode
+Renk modu
+
+None here
+Burada yok
+
+{n} in all. Search to find others.
+Toplam {n}. Diğerlerini bulmak için arayın. | Toplam {n}. Diğerlerini bulmak için arayın.
+
+All keywords
+Tüm anahtar sözcükler
+
+Files must have every checked keyword, not just one
+Dosyalarda işaretli anahtar sözcüklerin hepsi bulunmalı, yalnızca biri değil
+
+Preview
+Önizleme
+
+Select a file to preview it
+Önizlemek için bir dosya seçin
+
+Click to view full size
+Tam boyutta görmek için tıklayın
+
+Nothing selected
+Hiçbir şey seçili değil
+
+Its tags can't be read: {why}
+İşaretleri okunamıyor: {why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+Bu dosya bu bilgisayarda değil. Resmi, işaretleri ve ayrıntıları indirilince görünür.
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+İşaretlerini içeren .xmp dosyası bu bilgisayarda değil. İşaretler indirilince görünür.
+
+Select files to add keywords
+Anahtar sözcük eklemek için dosya seçin
+
+Add a keyword
+Anahtar sözcük ekle
+
+Add
+Ekle
+
+Remove {keyword}
+{keyword} öğesini kaldır
+
+and {n} more
+ve {n} tane daha | ve {n} tane daha
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+Piksel olarak genişlik ve yükseklik
+
+File size
+Dosya boyutu
+
+Resolution
+Çözünürlük
+
+Color mode and profile
+Renk modu ve profili
+
+Auto
+Otomatik
+
+Manual
+Elle
+
+File properties
+Dosya özellikleri
+
+Date taken
+Çekim tarihi
+
+File created
+Dosya oluşturma tarihi
+
+File modified
+Dosya değiştirme tarihi
+
+Dimensions
+Boyutlar
+
+{w} × {h} pixels
+{w} × {h} piksel
+
+In inches
+İnç olarak
+
+{w} × {h} in
+{w} × {h} inç
+
+In centimeters
+Santimetre olarak
+
+{w} × {h} cm
+{w} × {h} cm
+
+Bit depth
+Bit derinliği
+
+{n} bits per channel
+Kanal başına {n} bit | Kanal başına {n} bit
+
+Color profile
+Renk profili
+
+Folder
+Klasör
+
+Title and credits
+Başlık ve katkı sahipleri
+
+Camera
+Kamera
+
+{n} photos
+{n} fotoğraf | {n} fotoğraf
+
+near {city}
+{city} yakınında
+
+{km} km from {city}
+{city} şehrine {km} km
+
+Nearest city: {city}, {km} km
+En yakın şehir: {city}, {km} km
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+Harita. Ok tuşları haritayı kaydırır, artı ve eksi yakınlaştırır, Tab bir kümeden diğerine geçer
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap beklememizi istedi. Bu, yerleşik harita
+
+The street map can't be reached. This is the built-in map
+Sokak haritasına ulaşılamıyor. Bu, yerleşik harita
+
+Click to see them below. Double-click to zoom in
+Aşağıda görmek için tıklayın. Yakınlaştırmak için çift tıklayın
+
+Click to select it
+Seçmek için tıklayın
+
+Zoom in
+Yakınlaştır
+
+Zoom out
+Uzaklaştır
+
+Fit all photos
+Tüm fotoğraflara sığdır
+
+Street map from the internet. Click to turn it off
+İnternetten sokak haritası. Kapatmak için tıklayın
+
+Street map from the internet. It is off
+İnternetten sokak haritası. Kapalı
+
+No photos here
+Burada fotoğraf yok
+
+The map shows photos where they were taken. Open a folder that has some.
+Harita, fotoğrafları çekildikleri yerde gösterir. Fotoğraf içeren bir klasör açın.
+
+Looking for locations
+Konumlar aranıyor
+
+{n} photos left to read.
+Okunacak {n} fotoğraf kaldı. | Okunacak {n} fotoğraf kaldı.
+
+{n} not downloaded
+{n} indirilmedi | {n} indirilmedi
+
+Not on this computer
+Bu bilgisayarda değil
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+Bu fotoğraf yalnızca çevrimiçi olduğundan BridgeCraft nerede çekildiğini söyleyemez. Dosyaları kendiliğinden asla indirmez: birkaç tane seçmek için aşağıdaki "{button}" düğmesine tıklayın.
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+Bu {n} fotoğraf yalnızca çevrimiçi olduğundan BridgeCraft nerede çekildiklerini söyleyemez. Dosyaları kendiliğinden asla indirmez: birkaç tane seçmek için aşağıdaki "{button}" düğmesine tıklayın. | Bu {n} fotoğraf yalnızca çevrimiçi olduğundan BridgeCraft nerede çekildiklerini söyleyemez. Dosyaları kendiliğinden asla indirmez: birkaç tane seçmek için aşağıdaki "{button}" düğmesine tıklayın.
+
+Nothing to put on the map
+Haritaya konacak bir şey yok
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+Bu fotoğraf nerede çekildiğini söylemiyor. Telefonlar ve bazı fotoğraf makineleri, kamerada konum açıkken bunu ekler. Birçok web sitesi ve mesajlaşma uygulaması bunu kaldırır.
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+Bu {n} fotoğraf nerede çekildiklerini söylemiyor. Telefonlar ve bazı fotoğraf makineleri, kamerada konum açıkken bunu ekler. Birçok web sitesi ve mesajlaşma uygulaması bunu kaldırır. | Bu {n} fotoğraf nerede çekildiklerini söylemiyor. Telefonlar ve bazı fotoğraf makineleri, kamerada konum açıkken bunu ekler. Birçok web sitesi ve mesajlaşma uygulaması bunu kaldırır.
+
+Close these photos
+Bu fotoğrafları kapat
+
+Download all…
+Tümünü indir…
+
+{n} photos have no location
+{n} fotoğrafın konumu yok | {n} fotoğrafın konumu yok
+
+Show them here
+Burada göster
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+Bunlar yalnızca çevrimiçi olduğundan BridgeCraft nerede çekildiklerini söyleyemez. Burada göstermek için tıklayın
+
+Reading {n} photos…
+{n} fotoğraf okunuyor… | {n} fotoğraf okunuyor…
+
+{n} photos with no location
+Konumu olmayan {n} fotoğraf | Konumu olmayan {n} fotoğraf
+
+{n} photos not downloaded
+İndirilmemiş {n} fotoğraf | İndirilmemiş {n} fotoğraf
+
+Click a hotspot to see its photos here
+Fotoğraflarını burada görmek için bir kümeye tıklayın
+
+Stopping after this file…
+Bu dosyadan sonra duruluyor…
+
+Copying {done} of {all}…
+{all} dosyadan {done} tanesi kopyalanıyor…
+
+Moving {done} of {all}…
+{all} dosyadan {done} tanesi taşınıyor…
+
+{name}: that folder isn't there
+{name}: bu klasör yok
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft yarıda kaldı. Neyin nerede olduğunu görmek için iki klasöre de bakın
+
+Copy {n} files to {folder}
+{n} dosyayı şuraya kopyala: {folder} | {n} dosyayı şuraya kopyala: {folder}
+
+Move {n} files to {folder}
+{n} dosyayı şuraya taşı: {folder} | {n} dosyayı şuraya taşı: {folder}
+
+Where should {n} files go?
+{n} dosya nereye gitsin? | {n} dosya nereye gitsin?
+
+A folder, such as ~/Pictures/Rome
+Bir klasör, örneğin ~/Pictures/Rome
+
+Tags go along. To another disk, files are copied and stay here too.
+İşaretler de gider. Başka bir diske dosyalar kopyalanır ve burada da kalır.
+
+Move
+Taşı
+
+Copy
+Kopyala
+
+{n} names are already taken in {folder}:
+{n} ad {folder} içinde zaten kullanılıyor: | {n} ad {folder} içinde zaten kullanılıyor:
+
+{from} would become {to}
+{from} adı {to} olurdu
+
+Nothing is replaced either way.
+Her iki durumda da hiçbir şeyin üzerine yazılmaz.
+
+Keep both
+İkisini de sakla
+
+Leave that one here
+Bunu burada bırak
+
+Leave those here
+Bunları burada bırak
+
+Moved {n} files back
+{n} dosya geri taşındı | {n} dosya geri taşındı
+
+Moved {n} files to {folder}
+{n} dosya şuraya taşındı: {folder} | {n} dosya şuraya taşındı: {folder}
+
+Copied {n} files to {folder}
+{n} dosya şuraya kopyalandı: {folder} | {n} dosya şuraya kopyalandı: {folder}
+
+Left {n} files here
+{n} dosya burada bırakıldı | {n} dosya burada bırakıldı
+
+Stopped before the rest
+Kalanından önce durduruldu
+
+Couldn't move {why}
+Taşınamadı: {why}
+
+Couldn't move {why}, and {n} more
+Taşınamadı: {why} ve {n} tane daha | Taşınamadı: {why} ve {n} tane daha
+
+These files are in that folder already
+Bu dosyalar zaten o klasörde
+
+the download was sent to another site
+indirme başka bir siteye yönlendirildi
+
+GitHub can't be reached now
+GitHub'a şu an ulaşılamıyor
+
+the download was cut off or is too large
+indirme yarıda kesildi veya çok büyük
+
+GitHub gave an odd answer
+GitHub tuhaf bir yanıt verdi
+
+there is nothing to download yet
+henüz indirilecek bir şey yok
+
+Opened {n} files
+{n} dosya açıldı | {n} dosya açıldı
+
+Sent {n} files to {app}
+{n} dosya gönderildi: {app} | {n} dosya gönderildi: {app}
+
+{name} is no longer in "Open in"
+{name} artık "Şununla aç" menüsünde değil
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+{name} eklendi. Fotoğrafları seçin; "Şununla aç" menüsündeki {name} onları ona verir
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name} hazır değil. Diskini veya kartını takın ya da bağlayın ve yeniden deneyin
+
+Can't open {name}: {why}
+{name} açılamıyor: {why}
+
+Can't open {name}
+{name} açılamıyor
+
+Stopped. Refresh reads all folders
+Durduruldu. Yenile tüm klasörleri okur
+
+Opening {name}…
+{name} açılıyor…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name} henüz yanıt vermiyor. Bu arada başka bir yere gidebilirsiniz
+
+Favorites
+Sık Kullanılanlar
+
+Folders
+Klasörler
+
+Left out of screenshots for assistants
+Asistanlara verilen ekran görüntülerine dahil edilmez
+
+Collections
+Koleksiyonlar
+
+Filter
+Filtre
+
+Metadata
+Meta veri
+
+Review
+İncele
+
+Add this folder
+Bu klasörü ekle
+
+Remove from Favorites
+Sık Kullanılanlar'dan çıkar
+
+Add to Favorites
+Sık Kullanılanlar'a ekle
+
+Move folder to {trash}…
+Klasörü {trash} içine taşı…
+
+Opening…
+Açılıyor…
+
+Can't be opened now
+Şu an açılamıyor
+
+Delete collection
+Koleksiyonu sil
+
+Delete it, and leave the files
+Sil, dosyaları bırak
+
+New collection
+Yeni koleksiyon
+
+Starts with the files you have selected.
+Seçtiğiniz dosyalarla başlar.
+
+Add number
+Numara ekle
+
+Add current name
+Geçerli adı ekle
+
+Restored {n} files
+{n} dosya geri yüklendi | {n} dosya geri yüklendi
+
+Renamed {n} files
+{n} dosya yeniden adlandırıldı | {n} dosya yeniden adlandırıldı
+
+Your own order couldn't be saved: {why}
+Kendi sıralamanız kaydedilemedi: {why}
+
+New name
+Yeni ad
+
+Start at
+Başlangıç
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name} geçerli ad, {n} sayar, {n:3} şöyle sayar: 001, 002…
+
+Select some files first.
+Önce birkaç dosya seçin.
+
+Rename {n} files
+{n} dosyayı yeniden adlandır | {n} dosyayı yeniden adlandır
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+Tık yakınlaştırır   Ok tuşları hareket ettirir   1–5 yıldız   0 temizler   6–9 etiket
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+BridgeCraft son kapandığında sık kullanılanlardaki veya koleksiyonlardaki bazı değişiklikler kaydedilemedi
+
+Favorites and collections won't be saved: {why}
+Sık kullanılanlar ve koleksiyonlar kaydedilmeyecek: {why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+Temiz kopyaları kaydetme durduruldu. Şimdiye kadar yapılanlar “{folder}” içinde
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft yarıda kaldı. Az önce yaptığı kopyalara güvenmeyin
+
+Saving clean copies: {done} of {n} files
+Temiz kopyalar kaydediliyor: {n} dosyadan {done} | Temiz kopyalar kaydediliyor: {n} dosyadan {done}
+
+Looking into {done} of {n} files
+{n} dosyadan {done} tanesi inceleniyor | {n} dosyadan {done} tanesi inceleniyor
+
+These still tell something. Look before you share them:
+Bunlar hâlâ bir şeyler anlatıyor. Paylaşmadan önce bakın:
+
+No copy of {n} files:
+{n} dosyanın kopyası yok: | {n} dosyanın kopyası yok:
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+Kendi fotoğraflarınız olduğu gibi duruyor. Dosya adları aynı kalır, bunların da bir şey anlatmadığından emin olun.
+
+Show the copies
+Kopyaları göster
+
+Save a clean copy
+Temiz kopya kaydet
+
+Save {n} clean copies
+{n} temiz kopya kaydet | {n} temiz kopya kaydet
+
+In a folder “{folder}” beside them
+Yanlarında “{folder}” klasöründe
+
+Besides the picture, this file tells:
+Resmin dışında bu dosya şunları anlatıyor:
+
+Besides the pictures, these {n} files tell:
+Resimlerin dışında bu {n} dosya şunları anlatıyor: | Resimlerin dışında bu {n} dosya şunları anlatıyor:
+
+in {n} of {all}
+{all} dosyanın {n} tanesinde
+
+{list}, and {n} more
+{list} ve {n} tane daha | {list} ve {n} tane daha
+
+BridgeCraft found nothing besides the picture.
+BridgeCraft resmin dışında bir şey bulamadı.
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+BridgeCraft şimdilik yalnızca JPEG ve PNG dosyalarını temizleyebilir. Bu dosya bulunandan fazlasını taşıyabilir ve kopyası yapılmaz:
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+BridgeCraft şimdilik yalnızca JPEG ve PNG dosyalarını temizleyebilir. Bunların her biri bulunandan fazlasını taşıyabilir ve kopyaları yapılmaz:
+
+Couldn't look into:
+İncelenemedi:
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+BridgeCraft resmin kendisinin ne gösterdiğini, örneğin bir sokak tabelasını ya da bir yüzü, ya da piksellerinde bir mesaj gizli olup olmadığını söyleyemez.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+{n} temiz kopya “{folder}” içine kaydedildi. Her biri kaydedildikten sonra yeniden okundu ve içinde hiçbir şey kalmadı.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+{n} temiz kopya “{folder}” içine kaydedildi. Her biri kaydedildikten sonra yeniden okundu ve içinde hiçbir şey kalmadı. | {n} temiz kopya “{folder}” içine kaydedildi. Her biri kaydedildikten sonra yeniden okundu ve içinde hiçbir şey kalmadı.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+{n} temiz kopya “{folder}” içine kaydedildi. Her biri kaydedildikten sonra yeniden okundu.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+{n} temiz kopya “{folder}” içine kaydedildi. Her biri kaydedildikten sonra yeniden okundu. | {n} temiz kopya “{folder}” içine kaydedildi. Her biri kaydedildikten sonra yeniden okundu.
+
+Where it was taken
+Çekildiği yer
+
+Serial numbers
+Seri numaraları
+
+Names
+Adlar
+
+A small preview
+Küçük bir önizleme
+
+Something behind the picture
+Resmin arkasında bir şey
+
+Dates
+Tarihler
+
+Camera and software
+Kamera ve yazılım
+
+Title, keywords and rating
+Başlık, anahtar sözcükler ve derecelendirme
+
+Other details
+Diğer ayrıntılar
+
+They tell that photos came from the same camera
+Fotoğrafların aynı kameradan geldiğini gösterir
+
+It can show the picture as it was before it was cropped or changed
+Resmi kırpılmadan veya değiştirilmeden önceki haliyle gösterebilir
+
+Such as the short film that some phones add
+Bazı telefonların eklediği kısa film gibi
+
+BridgeCraft can't tell what all of it says
+BridgeCraft hepsinin ne dediğini söyleyemez
+
+© OpenStreetMap contributors
+© OpenStreetMap katkıda bulunanlar
+
+Report a map issue
+Harita sorunu bildir
+
+Couldn't turn the street map on: {why}
+Sokak haritası açılamadı: {why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+Sokak haritası yalnızca bu pencerede kapalı. Bu kaydedilemediği için diğerlerinde ve bir sonraki başlatmada hâlâ açık: {why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+Sokak haritası kapalı, ancak resimlerinden bazıları silinemedi: {why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft bu dosyayı anlayamadı
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+{n} dosya olduğu gibi bırakıldı. Yalnızca JPEG, PNG, TIFF ve RAW fotoğraflar döndürülebilir | {n} dosya olduğu gibi bırakıldı. Yalnızca JPEG, PNG, TIFF ve RAW fotoğraflar döndürülebilir
+
+{n} files are online only and can't be rotated. Download them first
+{n} dosya yalnızca çevrimiçi olduğundan döndürülemiyor. Önce indirin | {n} dosya yalnızca çevrimiçi olduğundan döndürülemiyor. Önce indirin
+
+{n} files are online only and can't be tagged. Download them first
+{n} dosya yalnızca çevrimiçi olduğundan işaretlenemiyor. Önce indirin | {n} dosya yalnızca çevrimiçi olduğundan işaretlenemiyor. Önce indirin
+
+The old names are still being put back. Try again in a moment.
+Eski adlar hâlâ geri konuyor. Birazdan yeniden deneyin.
+
+Files are still being moved. Try again in a moment.
+Dosyalar hâlâ taşınıyor. Birazdan yeniden deneyin.
+
+Still saving tags. Try again in a moment.
+İşaretler hâlâ kaydediliyor. Birazdan yeniden deneyin.
+
+This PC
+Bu bilgisayar
+
+This page
+Bu sayfa
+
+Computer
+Bilgisayar
+
+Recycle Bin
+Geri Dönüşüm Kutusu
+
+Trash
+Çöp Sepeti
+
+Red
+Kırmızı
+
+Yellow
+Sarı
+
+Green
+Yeşil
+
+Blue
+Mavi
+
+Purple
+Mor
+
+Application
+Uygulama
+
+JPEG image
+JPEG resmi
+
+TIFF image
+TIFF resmi
+
+Icon
+Simge
+
+Photoshop document
+Photoshop belgesi
+
+Illustrator document
+Illustrator belgesi
+
+InDesign document
+InDesign belgesi
+
+After Effects project
+After Effects projesi
+
+Premiere Pro project
+Premiere Pro projesi
+
+PhotoCraft document
+PhotoCraft belgesi
+
+EffectCraft project
+EffectCraft projesi
+
+FilmCraft project
+FilmCraft projesi
+
+Word document
+Word belgesi
+
+Excel spreadsheet
+Excel çalışma kitabı
+
+PowerPoint presentation
+PowerPoint sunusu
+
+Text file
+Metin dosyası
+
+Markdown file
+Markdown dosyası
+
+Web page
+Web sayfası
+
+AIFF audio
+AIFF ses
+
+QuickTime video
+QuickTime videosu
+
+Shortcut
+Kısayol
+
+Web shortcut
+Web kısayolu
+
+Windows program
+Windows programı
+
+ZIP archive
+ZIP arşivi
+
+Font
+Yazı tipi
+
+Font collection
+Yazı tipi koleksiyonu
+
+Web font
+Web yazı tipi
+
+LightCraft preset
+LightCraft hazır ayarı
+
+Lightroom preset
+Lightroom hazır ayarı
+
+Color lookup table
+Renk arama tablosu
+
+Photoshop brushes
+Photoshop fırçaları
+
+Photoshop patterns
+Photoshop desenleri
+
+Photoshop styles
+Photoshop stilleri
+
+Photoshop gradients
+Photoshop degradeleri
+
+Photoshop actions
+Photoshop eylemleri
+
+After Effects preset
+After Effects hazır ayarı
+
+Premiere Pro preset
+Premiere Pro hazır ayarı
+
+Motion graphics template
+Hareketli grafik şablonu
+
+Drive
+Sürücü
+
+Removable drive
+Çıkarılabilir sürücü
+
+Network drive
+Ağ sürücüsü
+
+Disc drive
+Optik sürücü
+
+Not ready
+Hazır değil
+
+Not answering
+Yanıt vermiyor
+
+{ext} image
+{ext} resmi
+
+{ext} RAW photo
+{ext} RAW fotoğrafı
+
+{ext} video
+{ext} videosu
+
+{ext} audio
+{ext} sesi
+
+{ext} document
+{ext} belgesi
+
+{ext} file
+{ext} dosyası
+
+System disk
+Sistem diski
+
+Memory
+Bellek
+
+Bitmap
+Bitmap
+
+Grayscale
+Gri tonlama
+
+Indexed
+Dizinli
+
+Multichannel
+Çok kanallı
+
+Duotone
+Çift ton
+
+Creator
+Oluşturan
+
+Lens
+Lens
+
+Aperture
+Diyafram
+
+Shutter
+Deklanşör
+
+Exposure bias
+Pozlama telafisi
+
+Focal length
+Odak uzaklığı
+
+On 35 mm film
+35 mm filmde
+
+Program
+Program
+
+Metering
+Ölçüm
+
+White balance
+Beyaz dengesi
+
+Flash
+Flaş
+
+Rejected
+Reddedildi
+
+No rating
+Derecelendirme yok
+
+Not known
+Bilinmiyor
+
+Portrait
+Dikey
+
+Square
+Kare
+
+Landscape
+Yatay
+
+Other
+Diğer
+
+Today, {time}
+Bugün, {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n} bayt | {n} bayt
+
+Today
+Bugün
+
+Yesterday
+Dün
+
+Monday
+Pazartesi
+
+Tuesday
+Salı
+
+Wednesday
+Çarşamba
+
+Thursday
+Perşembe
+
+Friday
+Cuma
+
+Saturday
+Cumartesi
+
+Sunday
+Pazar
+
+{weekday}, {day} {month} {year}
+{day} {month} {year} {weekday}
+
+{month} {year}
+{month} {year}
+
+January
+Ocak
+
+February
+Şubat
+
+March
+Mart
+
+April
+Nisan
+
+May
+Mayıs
+
+June
+Haziran
+
+July
+Temmuz
+
+August
+Ağustos
+
+September
+Eylül
+
+October
+Ekim
+
+November
+Kasım
+
+December
+Aralık
+
+Select {day}
+Seç: {day}
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+Bu günü seçmek için tıklayın. Eklemek için Shift veya Ctrl (Mac'te Cmd) tuşunu basılı tutun
+
+{day}, the file's own date. It doesn't say when it was taken
+{day}, dosyanın kendi tarihi. Ne zaman çekildiğini söylemez
+
+Jump to a date
+Tarihe git
+
+No photos or videos here. {n} items in the other views
+Burada fotoğraf veya video yok. Diğer görünümlerde {n} öğe var | Burada fotoğraf veya video yok. Diğer görünümlerde {n} öğe var
+
+Moved {n} items to the {trash}
+{n} öğe {trash} içine taşındı | {n} öğe {trash} içine taşındı
+
+Moved {name} to the {trash}
+{name} {trash} içine taşındı
+
+Open BridgeCraft
+BridgeCraft'ı aç
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows bunu kabul etmedi. Ayarları başka biri tarafından yönetiliyor olabilir
+
+another window is doing that now
+şu an başka bir pencere bunu yapıyor
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version} en yeni sürüm
+
+BridgeCraft {version} is out
+BridgeCraft {version} yayımlandı
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version} yüklemeye hazır
+
+Couldn't look for updates: {why}
+Güncellemeler denetlenemedi: {why}
+
+it can't be kept: {why}
+saklanamıyor: {why}
+
+it was turned off
+kapatıldı
+
+Couldn't update: {why}
+Güncellenemedi: {why}
+
+Download the new version and install it like the first time
+Yeni sürümü indirin ve ilk seferki gibi kurun
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+Bu kopya sisteminiz için bir paket olarak geldi; bu yüzden yeni .deb veya .rpm dosyasını alıp aynı şekilde kurun
+
+Get the new AppImage and put it in place of this one
+Yeni AppImage dosyasını alın ve bunun yerine koyun
+
+Move BridgeCraft to your Applications folder first, and open it there
+Önce BridgeCraft'ı Uygulamalar klasörünüze taşıyın ve orada açın
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+BridgeCraft'ın bulunduğu klasörü değiştiremezsiniz. Yeni sürümü indirin ve ilk seferki gibi kurun
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft bu tür bir diskte kendini değiştiremez. Yeni sürümü indirip ilk seferki gibi kurun ya da Mac'inizin kendi diskine taşıyın
+
+This copy of BridgeCraft wasn't built to update itself
+BridgeCraft'ın bu kopyası kendini güncelleyecek şekilde derlenmemiş
+
+Couldn't change that: {why}
+Değiştirilemedi: {why}
+
+Something is still being saved or downloaded. Try again in a moment
+Bir şey hâlâ kaydediliyor veya indiriliyor. Birazdan yeniden deneyin
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+BridgeCraft günde bir kez GitHub'a en yeni sürümünü sorar. Sizinle veya dosyalarınızla ilgili hiçbir şey gönderilmez ve siz söylemeden hiçbir şey kurulmaz. Kapalı olması, kendiliğinden hiç sormaması demektir
+
+Check once a day
+Günde bir kez denetle
+
+Restart to update
+Güncellemek için yeniden başlat
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version} hazır. Bu klasörde açılır ve çalışınca bu pencere kapanır
+
+Checking for updates…
+Güncellemeler denetleniyor…
+
+Downloading BridgeCraft {version}…
+BridgeCraft {version} indiriliyor…
+
+Starting BridgeCraft {version}…
+BridgeCraft {version} başlatılıyor…
+
+{name}, online only
+{name}, yalnızca çevrimiçi
+
+FILE
+DOSYA
+
+Rating
+Derecelendirme
+
+Nothing here yet
+Henüz burada bir şey yok
+
+No files match your filters
+Filtrelerinize uyan dosya yok
+
+Sort by {name}
+Sırala: {name}
+
+in {folder}
+{folder} içinde
+
+Online only · {kind}
+Yalnızca çevrimiçi · {kind}
+
+Changes apply to all {n} selected.
+Değişiklikler seçili {n} öğenin hepsine uygulanır. | Değişiklikler seçili {n} öğenin hepsine uygulanır.
+
+Your friend
+Arkadaşınız
+
+{name} left. The room is still open
+{name} ayrıldı. Oda hâlâ açık
+
+Saved your stars in {n} files
+Yıldızlarınız {n} dosyaya kaydedildi | Yıldızlarınız {n} dosyaya kaydedildi
+
+Your name
+Adınız
+
+What your friend sees
+Arkadaşınızın gördükleri
+
+Share your photos
+Fotoğraflarınızı paylaşın
+
+There are no photos here to share.
+Paylaşılacak fotoğraf burada yok.
+
+Share {n} photos from this view, and pick the best together.
+Bu görünümdeki {n} fotoğrafı paylaşın ve en iyilerini birlikte seçin. | Bu görünümdeki {n} fotoğrafı paylaşın ve en iyilerini birlikte seçin.
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+Arkadaşınız küçük kopyaları ve dosya adlarını alır. Fotoğrafların kendisi, klasörleri ve nerede çekildikleri burada kalır.
+
+Start a room
+Oda aç
+
+Join a friend
+Arkadaşa katıl
+
+Room code
+Oda kodu
+
+Join
+Katıl
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+Resimler, adlar ve sohbet bu bilgisayardan çıkmadan önce oda koduyla kilitlenir. BridgeCraft'ın aktarıcısı bunları iletir ve açamaz, ancak internet adresinizi görebilir. Kodu yalnızca arkadaşınıza verin.
+
+Your stars for {n} photos aren't saved in the files yet.
+{n} fotoğraf için verdiğiniz yıldızlar henüz dosyalara kaydedilmedi. | {n} fotoğraf için verdiğiniz yıldızlar henüz dosyalara kaydedilmedi.
+
+Save and leave
+Kaydet ve ayrıl
+
+Leave without saving
+Kaydetmeden ayrıl
+
+The room is closed
+Oda kapandı
+
+Reviewing with {name}
+{name} ile inceleme
+
+Waiting for your friend
+Arkadaşınız bekleniyor
+
+Joining…
+Katılınıyor…
+
+The room code. Give it to your friend
+Oda kodu. Arkadaşınıza verin
+
+Copy code
+Kodu kopyala
+
+Leave
+Ayrıl
+
+Save my stars ({n})
+Yıldızlarımı kaydet ({n})
+
+Save my stars
+Yıldızlarımı kaydet
+
+Puts your own stars in the files. Your friend's stay here
+Yalnızca sizin yıldızlarınızı dosyalara yazar. Arkadaşınızınkiler burada kalır
+
+Both picked
+İkisinin seçtikleri
+
+Only photos that you both gave enough stars
+Yalnızca ikinizin de yeterince yıldız verdiği fotoğraflar
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+Ok tuşları hareket ettirir   1–5 yıldız   0 temizler   Boşluk tam boyut
+
+Nothing yet that you both gave {n} stars or more
+İkinizin de {n} yıldız veya daha fazla verdiği henüz yok | İkinizin de {n} yıldız veya daha fazla verdiği henüz yok
+
+Nothing yet that you both gave {n} stars
+İkinizin de {n} yıldız verdiği henüz yok | İkinizin de {n} yıldız verdiği henüz yok
+
+The photos appear here when your friend lets you in
+Arkadaşınız sizi içeri aldığında fotoğraflar burada görünür
+
+No preview
+Önizleme yok
+
+You
+Siz
+
+Chat
+Sohbet
+
+Say something
+Bir şey yazın
+
+Send
+Gönder
+
+Only the two of you can read this.
+Bunu yalnızca ikiniz okuyabilirsiniz.
+
+You can chat once your friend is here.
+Arkadaşınız gelince sohbet edebilirsiniz.
+
+Your friend's connection broke. Waiting for them to come back…
+Arkadaşınızın bağlantısı koptu. Geri gelmesi bekleniyor…
+
+{name}'s connection broke. Waiting for them to come back…
+{name} adlı kişinin bağlantısı koptu. Geri gelmesi bekleniyor…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+Bu odada başka biri var. Biraz önce siz idiyseniz bu bir iki dakika sürebilir…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+Henüz kimse yanıt vermedi. Kod doğru mu ve oda hâlâ açık mı?
+
+Something went wrong in this room. Please start a new one
+Bu odada bir şeyler ters gitti. Lütfen yeni bir oda açın
+
+That isn't a room code
+Bu bir oda kodu değil
+
+The connection broke. Trying again…
+Bağlantı koptu. Yeniden deneniyor…
+
+The connection broke and didn't come back
+Bağlantı koptu ve geri gelmedi
+
+Someone else is in this room already
+Bu odada zaten başka biri var
+
+Your friend closed the room
+Arkadaşınız odayı kapattı
+
+{name} closed the room
+{name} odayı kapattı
+
+Now at {name}: {tags}
+Şu an: {name}, {tags}
+
+A menu is open
+Bir menü açık
+
+Download a copy
+Bir kopyasını indir
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+Masaüstü uygulaması {n} dosyayı PhotoCraft'ta, Photoshop'ta ve sahip olduğunuz diğer Craft ve Adobe uygulamalarında açar. | Masaüstü uygulaması {n} dosyayı PhotoCraft'ta, Photoshop'ta ve sahip olduğunuz diğer Craft ve Adobe uygulamalarında açar.
+
+Get the free desktop app
+Ücretsiz masaüstü uygulamasını edinin
+
+The street map is only in the desktop app
+Sokak haritası yalnızca masaüstü uygulamasında
+
+Shared color settings
+Paylaşılan renk ayarları
+
+Shared color settings…
+Paylaşılan renk ayarları…
+
+BridgeCraft couldn't finish that
+BridgeCraft bunu tamamlayamadı
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Paylaşılan renk ayarları bu bilgisayardakilerden farklı. Bkz. Araçlar > Paylaşılan renk ayarları
+
+Shared folder: “{folder}”
+Paylaşılan klasör: “{folder}”
+
+Comparing…
+Karşılaştırılıyor…
+
+Use another folder
+Başka klasör kullan
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Hepsi aynı Adobe renk ayarlarını kullanması gereken bilgisayarlar için. Ayar dosyalarını (.csf) ve profilleri (.icc) hepsinin açabileceği bir klasöre koyun. Ardından o klasörü BridgeCraft'ta açın ve burada seçin.
+
+Use “{folder}”
+“{folder}” klasörünü kullan
+
+Open that folder first.
+Önce o klasörü açın.
+
+That folder can't be read: {why}
+O klasör okunamıyor: {why}
+
+There are no color settings or profiles in it.
+İçinde renk ayarı veya profil yok.
+
+Not on this computer yet:
+Henüz bu bilgisayarda olmayanlar:
+
+Different on this computer:
+Bu bilgisayarda farklı olanlar:
+
+Can't be used:
+Kullanılamayanlar:
+
+The same on this computer:
+Bu bilgisayarda aynı olanlar:
+
+Copied {n} files.
+{n} dosya kopyalandı. | {n} dosya kopyalandı.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Bir Adobe uygulaması ayarları ancak siz onları o uygulamada Düzen > Renk Ayarları altında bir kez seçtikten sonra kullanır.
+
+Couldn't copy:
+Kopyalanamayanlar:
+
+Everything is as it was before.
+Her şey eskisi gibi.
+
+Left alone, because they changed since then or the old ones are gone:
+Dokunulmadı, çünkü o zamandan beri değişmişler ya da eskileri artık yok:
+
+Copy {n} files to this computer
+{n} dosyayı bu bilgisayara kopyala | {n} dosyayı bu bilgisayara kopyala
+
+Put the old ones back
+Eskilerini geri koy
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Siz tıklayana kadar hiçbir şey kopyalanmaz. Yerine yenisi konanlar saklanır, böylece geri koyabilirsiniz.
+
+# Messages from inside, and the page around the browser version
+"{name}" already exists
+"{name}" zaten var
+
+"{name}" can't be used as a name
+"{name}" ad olarak kullanılamaz
+
+(and {n} more)
+(ve {n} tane daha)
+
+A page can't open files in other apps. The desktop app does
+Bir sayfa dosyaları başka uygulamalarda açamaz. Masaüstü uygulaması açar
+
+Add pictures…
+Fotoğraf ekle…
+
+Adding {name}…
+{name} ekleniyor…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft bu tür dosyayı henüz temizleyemiyor
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft bu RAW fotoğrafın hangi yönde çekildiğini anlayamıyor
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft başlatılamadı: {why}. Sayfayı yeniden yüklemek işe yarayabilir.
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft, fare ve klavyeli bir bilgisayar için yapıldı. Telefonda biraz çalışır ama kullanımı dar gelir.
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft'ın {what} özelliğine ihtiyacı var; bu tarayıcıda yok ya da kapalı. Güncel bir Chrome, Edge, Firefox veya Safari yeterli.
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft bizim bir hatamız yüzünden durdu, özür dileriz. "Baştan başla" onu yeniden açar.
+
+BridgeCraft, in your browser
+Tarayıcınızda BridgeCraft
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft. Tek bir resim olarak çizilmiştir; ekran okuyucular bunu henüz okuyamaz.
+
+Drop pictures to add them. They stay in this page.
+Eklemek için fotoğrafları buraya bırakın. Bu sayfada kalırlar.
+
+Fetching BridgeCraft…
+BridgeCraft getiriliyor…
+
+Get the desktop app
+Masaüstü uygulamasını edinin
+
+It is free and open source, for Mac, Windows and Linux.
+Ücretsiz ve açık kaynaklıdır; Mac, Windows ve Linux için.
+
+Not added: {why}
+Eklenmedi: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+Tüm adlar henüz geri gelmedi: {why}. Kalanları görmek için bu klasörü yeniden açın
+
+Nothing was done: {why}
+Hiçbir şey yapılmadı: {why}
+
+Nothing was renamed: {why}
+Hiçbir şey yeniden adlandırılmadı: {why}
+
+Pictures added: {n}
+Eklenen fotoğraf: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+Örnek fotoğraflar yalnızca bu sayfada tutulur. Hiçbir şey yüklenmez; sayfayı kapatmak veya yeniden yüklemek her şeyi baştan başlatır.
+
+Something went wrong: {why}
+Bir şeyler ters gitti: {why}
+
+Start over
+Baştan başla
+
+Starting…
+Başlatılıyor…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+Klasör bu arada değişti, bu yüzden hiçbir şey yapılmadı. Listeye yeniden bakın
+
+The new version couldn't be put in place: {why}
+Yeni sürüm yerine konamadı: {why}
+
+The relay can't be reached: {why}
+Aktarma sunucusuna ulaşılamıyor: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+Yeniden adlandırma yarıda kaldı: {why}. Bazı dosyaların adı yeni olabilir. Klasör yeniden açılabildiğinde BridgeCraft eski adları geri koymayı önerir
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+Yeniden adlandırma yarıda kaldı: {why}. {files}. Nelerin geri konabileceğini görmek için bu klasörü yeniden açın
+
+The room is full
+Yer doldu
+
+There isn't enough room on this disk
+Bu diskte yeterli yer yok
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+Bu sayfa BridgeCraft'ı denemek içindir. Bilgisayarınızdaki uygulama aynıdır ve ayrıca şunları yapar:
+
+Trial.
+Deneme.
+
+Try it anyway
+Yine de dene
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+{version} sürümü başlamadı ve önceki sürüm {folder} içinden geri konamadı: {why}
+
+Version {version} didn't start, so the one you have stays
+{version} sürümü başlamadı, bu yüzden elinizdeki kalıyor
+
+What the desktop app adds
+Masaüstü uygulaması neler ekliyor
+
+Windows couldn't open it
+Windows açamadı
+
+XMP is not UTF-8
+XMP, UTF-8 değil
+
+a color profile
+bir renk profili
+
+a file has an odd name
+bir dosyanın adı tuhaf
+
+a file name is not readable text
+bir dosya adı okunabilir metin değil
+
+a file with that name just appeared there
+bu ada sahip bir dosya orada az önce belirdi
+
+a file's name is wrong
+bir dosyanın adı yanlış
+
+a number is wrong
+bir sayı yanlış
+
+a program is missing
+bir program eksik
+
+a rating is -1 to 5
+derecelendirme -1 ile 5 arasındadır
+
+action program
+hareket programı
+
+always on
+her zaman açık
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+bu klasördeki önceki bir yeniden adlandırma yarıda kesildi. Önce klasörü BridgeCraft'ta açıp "Eski adları geri koy"u seçin
+
+an opening brace has no closing one
+açılan bir küme parantezinin kapanışı yok
+
+another app just changed this file
+başka bir uygulama bu dosyayı az önce değiştirdi
+
+another copy of BridgeCraft is doing that now
+BridgeCraft'ın başka bir penceresi şu anda bunu yapıyor
+
+another copy of BridgeCraft is using the library
+BridgeCraft'ın başka bir penceresi kitaplığı kullanıyor
+
+another rename is still going on in this folder
+bu klasörde başka bir yeniden adlandırma hâlâ sürüyor
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+bu bilgisayarın başka bir kullanıcısı BridgeCraft'ı güncellemeye başladı. BridgeCraft'ı bir kez daha açtığında güncelleme tamamlanır
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+bu pencere açıldığından beri yerine başka bir sürüm kondu. Pencereyi kapatıp BridgeCraft'ı yeniden açın
+
+aperture priority
+diyafram öncelikli
+
+automatic
+otomatik
+
+average
+ortalama
+
+can't tell if its light came back
+ışığının geri gelip gelmediği anlaşılamıyor
+
+center-weighted average
+merkez ağırlıklı ortalama
+
+close other windows of BridgeCraft first ({why})
+önce BridgeCraft'ın diğer pencerelerini kapatın ({why})
+
+color profile “{name}”
+“{name}” renk profili
+
+couldn't note the old names first: {why}
+eski adlar önce not edilemedi: {why}
+
+creative program
+yaratıcı program
+
+damaged JPEG header
+hasarlı JPEG başlığı
+
+damaged PNG file
+hasarlı PNG dosyası
+
+damaged XMP in this PNG
+bu PNG'de hasarlı XMP
+
+fired
+çaktı
+
+has a street map, if you turn it on
+açarsanız bir sokak haritası var
+
+it can't be read
+okunamıyor
+
+it can't be read, or isn't what its name says
+okunamıyor ya da adının söylediği şey değil
+
+it can't be read. Folders can't be added here
+okunamıyor. Buraya klasör eklenemez
+
+it changed while it was copied
+kopyalanırken değişti
+
+it ends too soon
+çok erken bitiyor
+
+it has a file that doesn't belong there
+orada olmaması gereken bir dosya içeriyor
+
+it has a link or something else that isn't a file
+bir bağlantı ya da dosya olmayan başka bir şey içeriyor
+
+it has an odd version
+tuhaf bir sürümü var
+
+it has no name
+adı yok
+
+it has too many files
+çok fazla dosya içeriyor
+
+it hung up
+bağlantıyı kapattı
+
+it hung up ({why})
+bağlantıyı kapattı ({why})
+
+it is a damaged JPEG
+hasarlı bir JPEG
+
+it is a damaged PNG
+hasarlı bir PNG
+
+it is a link, and what it leads to isn't there
+bir bağlantı ve gösterdiği yer yok
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+alışılmadık bir JPEG ve BridgeCraft içinde ne olduğunu anlayamıyor
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+alışılmadık bir PNG ve BridgeCraft içinde ne olduğunu anlayamıyor
+
+it is for another app
+başka bir uygulama için
+
+it is neither color settings nor a profile
+ne renk ayarı ne de bir profil
+
+it is not an ordinary file
+sıradan bir dosya değil
+
+it is not readable text
+okunabilir metin değil
+
+it is older than one that was here before
+daha önce burada olandan daha eski
+
+it is online only, so it has to be downloaded first
+yalnızca çevrimiçi, bu yüzden önce indirilmesi gerekiyor
+
+it is too large to read safely
+güvenle okunamayacak kadar büyük
+
+it is too large to try here
+burada denenemeyecek kadar büyük
+
+it isn't a JPEG, whatever its name says
+adı ne derse desin bir JPEG değil
+
+it isn't a PNG, whatever its name says
+adı ne derse desin bir PNG değil
+
+it isn't signed by the makers of BridgeCraft
+BridgeCraft'ı yapanlar tarafından imzalanmamış
+
+it stopped answering
+yanıt vermeyi bıraktı
+
+its .BridgeSort is a link
+.BridgeSort'u bir bağlantı
+
+its .xmp file can't be used: {why}
+.xmp dosyası kullanılamıyor: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+.xmp dosyası yalnızca çevrimiçi, bu yüzden önce indirilmesi gerekiyor
+
+its XMP has too many bytes to read safely
+XMP'si güvenle okunamayacak kadar çok bayt içeriyor
+
+its XMP is too large or too complicated to read safely
+XMP'si güvenle okunamayacak kadar büyük veya karmaşık
+
+its color profile is too large
+renk profili çok büyük
+
+its details are damaged, so it can't be rotated safely
+ayrıntıları hasarlı, bu yüzden güvenle döndürülemiyor
+
+its light came back
+ışığı geri geldi
+
+its light didn't come back
+ışığı geri gelmedi
+
+its order can't be read
+sırası okunamıyor
+
+its package has an odd size
+paketinin boyutu tuhaf
+
+its package has the wrong name
+paketinin adı yanlış
+
+landscape mode
+manzara modu
+
+lets an AI assistant help, if you allow it
+isterseniz bir yapay zekâ asistanının yardım etmesine izin verir
+
+malformed description
+bozuk açıklama
+
+manual
+manuel
+
+maybe in the camera's own notes
+belki kameranın kendi notlarında
+
+moves files to your real Trash or Recycle Bin
+dosyaları gerçek Çöp Sepeti'ne veya Geri Dönüşüm Kutusu'na taşır
+
+multi-spot
+çoklu nokta
+
+no address
+adres yok
+
+no flash
+flaş yok
+
+normal program
+normal program
+
+not a JPEG file
+JPEG dosyası değil
+
+not a PNG file
+PNG dosyası değil
+
+not defined
+tanımsız
+
+not fired
+çakmadı
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+yalnızca JPEG, PNG, TIFF ve RAW fotoğraflar döndürülebilir
+
+only files can be tagged
+yalnızca dosyalara işaret eklenebilir
+
+only {n} files can be added at once
+bir seferde yalnızca {n} dosya eklenebilir
+
+opening it took too long or went wrong
+açılması çok uzun sürdü ya da ters gitti
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+dosyaları PhotoCraft, LightCraft, EffectCraft, FilmCraft ve Adobe uygulamalarında açar
+
+other
+diğer
+
+partial
+kısmi
+
+portrait mode
+portre modu
+
+red-eye reduction
+kırmızı göz azaltma
+
+saved in the picture, but {name} still has the old tags: {why}
+fotoğrafa kaydedildi, ancak {name} hâlâ eski işaretlere sahip: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+RAW, Photoshop ve HEIC dosyalarını bilgisayarınızdaki okuyucularla gösterir
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+kendi klasörlerinizi ve sürücülerinizi gösterir; yıldızları, etiketleri ve anahtar sözcükleri dosyaların içine kaydeder
+
+shutter priority
+enstantane öncelikli
+
+something went wrong ({why})
+bir şeyler ters gitti ({why})
+
+spot
+nokta
+
+that isn't a file name
+bu bir dosya adı değil
+
+the change would break its XMP: {why}
+değişiklik XMP'sini bozardı: {why}
+
+the download has the wrong size
+indirilen dosyanın boyutu yanlış
+
+the download isn't signed by the makers of BridgeCraft
+indirilen dosya BridgeCraft'ı yapanlar tarafından imzalanmamış
+
+the file is locked
+dosya kilitli
+
+the package is damaged: {why}
+paket hasarlı: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+BridgeCraft'ın dosyaları açan kısmı başlamadı. "Baştan başla" yeniden dener
+
+the picture can't be made small enough
+fotoğraf yeterince küçültülemiyor
+
+the server said {status}
+sunucu {status} dedi
+
+the whole picture
+tüm görüntü
+
+there are too many files in it
+içinde çok fazla dosya var
+
+this PNG has two XMP blocks
+bu PNG'de iki XMP bloğu var
+
+this PNG's XMP is compressed, which its specification doesn't allow
+bu PNG'nin XMP'si sıkıştırılmış, belirtimi buna izin vermiyor
+
+this XMP has no description block
+bu XMP'de açıklama bloğu yok
+
+this app isn't there any more
+bu uygulama artık yok
+
+this file is too large to rotate
+bu dosya döndürmek için çok büyük
+
+this photo's metadata block is full
+bu fotoğrafın üst veri bloğu dolu
+
+this picture's metadata block is full
+bu resmin üst veri bloğu dolu
+
+turned off
+kapalı
+
+two files would be named {name}
+iki dosyanın adı {name} olurdu
+
+unknown
+bilinmiyor
+
+unknown token {token}
+bilinmeyen belirteç {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} zaten açık ve dosyaları yalnızca başlarken alıyor. {app} uygulamasını kapatıp yeniden deneyin ya da dosyaları içine sürükleyin
+
+{name} already exists
+{name} zaten var
+
+{name} already exists with other tags
+{name} zaten başka işaretlerle var
+
+{name} is a drive and can't be renamed here
+{name} bir sürücü ve burada yeniden adlandırılamaz
+
+{name} is damaged: {why}
+{name} hasarlı: {why}
+
+{name} isn't there any more
+{name} artık yok
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name}, işaretlerini {other} ile paylaşırdı: aynı ada sahip RAW fotoğraflar tek bir işaret dosyası kullanır
+
+{name}: it changed since
+{name}: o zamandan beri değişti
+
+{name}: it is a drive
+{name}: bir sürücü
+
+{name}: it is a link
+{name}: bir bağlantı
+
+{name}: it isn't there any more
+{name}: artık yok
+
+{name}: its tags are in {other}, which is a link
+{name}: işaretleri bir bağlantı olan {other} içinde
+
+{name}: there is a drive in this folder. Eject it first
+{name}: bu klasörde bir sürücü var. Önce çıkarın
+
+{name}: {other} is there and has other tags
+{name}: {other} orada ve başka işaretlere sahip
+
+{n} files have another name than before
+{n} dosyanın adı eskisinden farklı | {n} dosyanın adı eskisinden farklı
+
+{n} frames that move. Some apps show only the first
+{n} hareketli kare. Bazı uygulamalar yalnızca ilkini gösterir | {n} hareketli kare. Bazı uygulamalar yalnızca ilkini gösterir
+
+{other} already exists and would give {name} its tags
+{other} zaten var ve {name} dosyasına işaretlerini verirdi
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} kalıyor: bilgisayarınızın, bulutunuzun veya BridgeCraft'ın bu klasöre ihtiyacı var
+
+This folder belongs to an app. Taking files out of it would break it
+Bu klasör bir uygulamaya ait. İçinden dosya almak onu bozar

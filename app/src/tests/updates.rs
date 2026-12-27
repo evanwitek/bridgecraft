@@ -57,7 +57,7 @@ fn desk_with(change: impl FnOnce(&mut Source)) -> Desk {
     Desk { b, s, _d: d, home, folder, hub, now, source }
 }
 fn window(s: &Screen, d: &Path, home: &Path, source: &Source) -> Bridge {
-    Bridge::new(&s.ctx, Setup { start: Some(d.into()), home: home.into(), config: home.join("config"), web: no_web(), drives: Arc::new(NoDrives), updates: source.clone() })
+    Bridge::new(&s.ctx, Setup { start: Some(d.into()), home: home.into(), config: home.join("config"), thumbnails: None, web: no_web(), drives: Arc::new(NoDrives), updates: source.clone() })
 }
 impl Desk {
     fn wait(&mut self, what: &str, ok: impl Fn(&Bridge) -> bool) { until(&mut self.b, what, |b| { b.collect_updates(); ok(b) }) }
@@ -255,10 +255,10 @@ fn only_one_window_installs_and_nothing_is_interrupted() {
     k.b.tagger.pending = 0;
     // Names on their way back are waited for as well.
     k.b.message.clear();
-    k.b.putting_back = Some(std::sync::mpsc::channel().1);
+    k.b.taking_back.putting_back = Some(std::sync::mpsc::channel().1);
     k.b.act(Act::UpdateNow);
     assert!(k.b.message.contains("still being saved") && k.is_old());
-    k.b.putting_back = None;
+    k.b.taking_back.putting_back = None;
     let other = turn(&k.home.join("config")).unwrap();
     assert!(k.look().contains("another window"));
     k.b.act(Act::UpdateNow);
@@ -305,9 +305,21 @@ fn a_version_that_was_just_put_in_says_that_it_runs() {
     let mark = started(&k.home.join("config"));
     let _ = turn(&k.home.join("config"));
     for updated in [false, true] {
-        let mut b = Bridge::new(&k.s.ctx, Setup { start: None, home: k.home.to_path_buf(), config: k.home.join("config"), web: no_web(), drives: Arc::new(NoDrives), updates: Source { updated, ..none() } });
+        let mut b = Bridge::new(&k.s.ctx, Setup { start: None, home: k.home.to_path_buf(), config: k.home.join("config"), thumbnails: None, web: no_web(), drives: Arc::new(NoDrives), updates: Source { updated, ..none() } });
         let start = Instant::now();
         while start.elapsed() < Duration::from_millis(if updated { 1500 } else { 200 }) { b.report_start(); std::thread::sleep(Duration::from_millis(20)) }
         assert_eq!(fs::read_to_string(&mark).ok(), updated.then(|| env!("CARGO_PKG_VERSION").to_owned()));
     }
+}
+
+#[test]
+fn an_update_waits_for_files_that_are_moving() {
+    let mut k = desk();
+    k.hub.publish("good", "good", "0.2.0");
+    k.look();
+    let to = k.home.join("elsewhere");
+    k.b.copy_until_stopped(to);
+    k.s.click_text(&mut k.b, "Restart to update");
+    assert!(k.b.message.contains("Try again in a moment") && matches!(k.b.updates.stage(), Stage::Ready(_)), "{}", k.b.message);
+    k.b.leave_moving();
 }

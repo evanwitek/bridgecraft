@@ -5,9 +5,11 @@ pub mod decoder;
 mod samples;
 
 use crate::app::{Bridge, Setup};
-use crate::bars::VIEWS;
+use crate::bars::view_name;
+use crate::lang::{t, tn};
+use crate::tr;
 use crate::streets::Web;
-use crate::text::{count, facet_text};
+use crate::text::{facet_text, label_name};
 use crate::updates::Source;
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::filter::Facet;
@@ -99,12 +101,16 @@ pub fn show_added(message: String) {
 #[wasm_bindgen]
 pub fn shown() -> String { SHOWN.with_borrow(String::clone) }
 
+/// The language of the app, for the page around it.
+#[wasm_bindgen]
+pub fn language() -> String { crate::lang::now().code.into() }
+
 struct Page { app: Bridge }
 
 impl Page {
     fn new(ctx: &egui::Context, is_narrow: bool) -> Page {
         CTX.with(|c| { let _ = c.set(ctx.clone()); });
-        let setup = Setup { start: Some(samples::START.into()), home: samples::HOME.into(), config: "/.bridgecraft".into(), web: Web, drives: Arc::new(drives::System::new()), updates: Source };
+        let setup = Setup { start: Some(samples::START.into()), home: samples::HOME.into(), config: "/.bridgecraft".into(), thumbnails: None, web: Web, drives: Arc::new(drives::System::new()), updates: Source };
         let mut app = Bridge::new(ctx, setup);
         if is_narrow { (app.look.left_open, app.look.right_open) = (false, false) }
         Page { app }
@@ -112,13 +118,13 @@ impl Page {
 
     fn in_words(&self, ctx: &egui::Context) -> String {
         let app = &self.app;
-        let view = if app.review { "Review" } else { VIEWS.iter().find(|v| v.0 == app.look.view).map_or("", |v| v.2) };
+        let view = if app.review { t("Review") } else { view_name(app.look.view) };
         let current = app.files.current().map_or(String::new(), |e| {
-            let t = app.files.tags_to_show(&e.path);
-            let tags = [Some(facet_text(Facet::Rating, &t.rating.to_string())), (!t.label.is_empty()).then_some(t.label)].into_iter().flatten().chain(t.keywords);
-            format!(". Now at {}: {}", e.name, tags.collect::<Vec<_>>().join(", "))
+            let has = app.files.tags_to_show(&e.path);
+            let tags = [Some(facet_text(Facet::Rating, &has.rating.to_string())), (!has.label.is_empty()).then(|| label_name(&has.label).to_owned())].into_iter().flatten().chain(has.keywords);
+            format!(". {}", tr!("Now at {name}: {tags}", name = e.name, tags = tags.collect::<Vec<_>>().join(", ")))
         });
-        let menu = if egui::Popup::is_any_open(ctx) { ". A menu is open" } else { "" };
+        let menu = if egui::Popup::is_any_open(ctx) { format!(". {}", t("A menu is open")) } else { String::new() };
         format!("{}, {view}. {}{current}{menu}", app.name_of(&app.history.place), app.status_text())
     }
 
@@ -150,10 +156,10 @@ impl Bridge {
     pub fn open_menu(&self, ui: &mut Ui, _: &mut [crate::act::Act]) {
         const WIDE: f32 = 250.0;
         ui.set_max_width(WIDE);
-        if ui.button("Download a copy").clicked() { keep(&self.files.selection().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect::<Vec<_>>()); ui.close() }
+        if ui.button(t("Download a copy")).clicked() { keep(&self.files.selection().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect::<Vec<_>>()); ui.close() }
         ui.separator();
-        ui.weak(format!("The desktop app opens {} in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.", count(self.files.selected_files().len(), "file")));
-        ui.hyperlink_to("Get the free desktop app", DESKTOP_APP);
+        ui.weak(tn("The desktop app opens {n} file in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.", "The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.", self.files.selected_files().len()));
+        ui.hyperlink_to(t("Get the free desktop app"), DESKTOP_APP);
     }
 }
 

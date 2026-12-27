@@ -1,4 +1,5 @@
 //! Safe file replacement: a reader sees the old bytes or the new ones, never half.
+use crate::words::t;
 use crate::{attributes, background, disk as fs, files};
 use crate::entry::{stamp, Stamp};
 use crate::disk::{File, OpenOptions};
@@ -29,7 +30,8 @@ pub fn temp_carrying(path: &Path) -> PathBuf {
     /// Most disks allow 255 bytes in all.
     const LONGEST: usize = 200;
     let (stem, ending) = (path.file_stem().unwrap_or_default().to_string_lossy(), path.extension().map_or(String::new(), |e| format!(".{}", e.to_string_lossy())));
-    let Some(room) = LONGEST.checked_sub(ending.len()) else { return temp_beside(path) };
+    // Not a name that `sweep` takes for an unfinished copy: this is the only file.
+    let Some(room) = LONGEST.checked_sub(ending.len()) else { return temp_beside(path).with_extension("kept.tmp") };
     let kept = (0..=room.min(stem.len())).rev().find(|&n| stem.is_char_boundary(n)).unwrap_or(0);
     let tmp = temp_beside(path);
     let start = tmp.file_stem().unwrap_or_default().to_string_lossy();
@@ -40,6 +42,22 @@ pub fn carried(name: &str) -> Option<&str> {
     let (made_by, name) = name.strip_prefix(OURS)?.strip_suffix(".tmp")?.split_once('.')?;
     let is_number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     made_by.split_once('-').filter(|(a, b)| is_number(a) && is_number(b) && !name.is_empty()).map(|_| name)
+}
+/// Removes copies that were never finished, because the computer or BridgeCraft stopped in the
+/// middle. The photo itself is there under its own name, and the copy could go along unseen when
+/// the folder is shared. A file that waits for its new name says so in its own, and is left alone.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn sweep(folder: &Path) { sweep_older(folder, Duration::from_secs(24 * 60 * 60)) }
+/// A page leaves none.
+#[cfg(target_arch = "wasm32")]
+pub fn sweep(_: &Path) {}
+#[cfg(not(target_arch = "wasm32"))]
+fn sweep_older(folder: &Path, than: Duration) {
+    for p in fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()) {
+        let is_copy = p.file_name().and_then(|n| n.to_str()?.strip_prefix(OURS)?.strip_suffix(".tmp")?.split_once('-'))
+            .is_some_and(|(a, b)| [a, b].iter().all(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit())));
+        if is_copy && fs::symlink_metadata(&p).is_ok_and(|m| m.is_file() && attributes::is_ours(&m) && attributes::touched(&m).is_some_and(|t| t.elapsed().is_ok_and(|age| age >= than))) { let _ = fs::remove_file(&p); }
+    }
 }
 /// Whether a name is one of those.
 pub fn is_temporary(name: &str) -> bool { name.starts_with(OURS) && name.ends_with(".tmp") }
@@ -123,7 +141,7 @@ pub fn replace_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// Replaces a file only if it is still as it was when it was read, so what
 /// another app saved in between isn't lost. `None` means there was no file.
 pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::Result<()> {
-    let changed = || io::Error::new(io::ErrorKind::ResourceBusy, "another app just changed this file");
+    let changed = || io::Error::new(io::ErrorKind::ResourceBusy, t("another app just changed this file"));
     save(path, bytes, false, |tmp, target| {
         if was.is_none() {
             return rename_new(tmp, target).map_err(|e| if e.kind() == io::ErrorKind::AlreadyExists { changed() } else { e });
@@ -138,14 +156,14 @@ pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::R
 /// Writes the new file beside the old one, then `finish` puts it in place.
 fn save(path: &Path, bytes: &[u8], private: bool, finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
     if fs::is_symlink(path) && !fs::there_is(path) {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "it is a link, and what it leads to isn't there"));
+        return Err(io::Error::new(io::ErrorKind::NotFound, t("it is a link, and what it leads to isn't there")));
     }
     // Follow symlinks, so the link survives and its target is updated.
     let target = if fs::there_is(path) { fs::canonicalize(path)? } else { path.to_path_buf() };
-    if files::is_online_only(&target) { return Err(io::Error::other(files::ONLINE_ONLY)) }
+    if files::is_online_only(&target) { return Err(io::Error::other(files::online_only())) }
     let old = fs::metadata(&target).ok();
     if old.as_ref().is_some_and(|m| m.permissions().readonly()) {
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is locked"));
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, t("the file is locked")));
     }
     let tmp = temp_beside(&target);
     let result = write_new(&tmp, bytes, &target, old.as_ref(), private).and_then(|_| finish(&tmp, &target));
@@ -202,6 +220,21 @@ pub fn unseen(c: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_copies_that_were_never_finished_are_swept() {
+        let d = tempfile::tempdir().unwrap();
+        let long = temp_carrying(&d.path().join(format!("a.{}", "x".repeat(220))));
+        let stay = [d.path().join("a.jpg"), temp_carrying(&d.path().join("a.jpg")), d.path().join(".bridgecraft-1-2.old.tmp"), d.path().join(".bridgecraft-x-2.tmp"), d.path().join(long.file_name().unwrap())];
+        let copy = temp_beside(&stay[0]);
+        for p in stay.iter().chain([&copy]) { std::fs::write(p, "photo").unwrap() }
+        // A copy that is being made can carry the old date of its photo.
+        File::options().write(true).open(&copy).unwrap().set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+        sweep(d.path());
+        assert!(copy.exists(), "it may still be written to");
+        sweep_older(d.path(), Duration::ZERO);
+        assert!(!copy.exists() && stay.iter().all(|p| p.exists()));
+    }
+
     #[test]
     fn a_name_in_a_message_leaves_room_for_the_rest() {
         assert_eq!(name_of(Path::new("/a/IMG 1.jpg")), "IMG 1.jpg");

@@ -41,7 +41,7 @@ fn an_online_only_file_is_listed_and_not_read() {
 
     for n in ["a.jpg", "b.png"] {
         let p = d.join(n);
-        let why = |e: std::io::Error| assert_eq!(e.to_string(), files::ONLINE_ONLY, "{n}");
+        let why = |e: std::io::Error| assert_eq!(e.to_string(), files::online_only(), "{n}");
         why(files::open(&p).unwrap_err());
         why(files::read(&p, files::LARGEST).unwrap_err());
         why(pictures::pixels(&p).unwrap_err());
@@ -107,7 +107,7 @@ fn nothing_else_in_the_project_opens_files() {
     const WAYS: [&str; 8] = ["File::open(", "fs::read(", "fs::read_to_string(", "image::open(", "ImageReader::open(", "fs::copy(", "imagesize::size(", ".read(true)"];
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let (mut looked, mut found) = (0, vec![]);
-    for part in ["core/src", "core/src/meta", "core/src/update", "app/src", "mcp/src"] {
+    for part in ["core/src", "core/src/meta", "core/src/update", "app/src", "app/src/together", "mcp/src", "room/src"] {
         for f in fs::read_dir(root.join(part)).unwrap().flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|e| e == "rs")) {
             // Git may have given it the line endings of Windows.
             let text = fs::read_to_string(&f).unwrap().replace("\r\n", "\n");

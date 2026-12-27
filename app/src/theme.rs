@@ -12,6 +12,8 @@ pub mod color {
     pub const MUTED: Color32 = Color32::from_rgb(171, 171, 177);
     pub const CONTROL: Color32 = Color32::from_rgb(133, 133, 141);
     pub const GOLD: Color32 = Color32::from_rgb(243, 200, 119);
+    /// The other person's stars, when two review together.
+    pub const FRIEND: Color32 = Color32::from_rgb(108, 205, 212);
     pub const TEAL: Color32 = Color32::from_rgb(15, 107, 114);
     /// The map. Quiet, so that photos and names stand out.
     pub const WATER: Color32 = Color32::from_rgb(21, 32, 36);
@@ -48,9 +50,6 @@ pub fn apply(ctx: &egui::Context) {
             v.widgets.noninteractive.bg_stroke.color = color::BORDER;
             v.widgets.inactive.fg_stroke.color = color::TEXT;
         });
-        // The brand font first; egui's own fonts still cover what it lacks.
-        let mut fonts = egui::FontDefinitions::default();
-        fonts.font_data.insert("brand".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/FamiljenGrotesk.ttf"))));
-        fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "brand".into());
-        ctx.set_fonts(fonts);
+        // Without letters for it, English is better than empty boxes.
+        if !crate::fonts::use_for(ctx, crate::lang::now().code) { crate::lang::set(&crate::lang::ALL[0]) }
 }
