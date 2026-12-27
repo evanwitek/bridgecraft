@@ -7,9 +7,11 @@ use bridgecraft_core::entry::{self, Stamp};
 use bridgecraft_core::meta::{self, Edit};
 use bridgecraft_core::xmp::Tags;
 use eframe::egui;
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
+use std::time::Duration;
 
 /// Every read takes a ticket when it starts and every write when it ends, so
 /// the higher ticket is the newer truth, in whatever order they arrive.
@@ -115,6 +117,30 @@ impl Tagger {
             let Some(path) = facts.next() else { return Next::Stop };
             reports.read_facts(&path);
             Next::Again
+        });
+    }
+}
+
+impl Tagger {
+    /// Reads a remote folder's tags and facts without crowding previews (see `Tagger::read`).
+    /// The first screenful is read at once: its tags, then its facts. The rest follows one file
+    /// at a time, and only while `idle` says the previews have settled; while it is false the
+    /// thread rests 50 ms between looks. A newer call stops this one as usual.
+    pub fn read_remote(&self, first: Vec<PathBuf>, rest: Vec<PathBuf>, idle: Arc<AtomicBool>) {
+        let mine = self.reading.fetch_add(1, Ordering::SeqCst) + 1;
+        let (latest, reports) = (self.reading.clone(), self.reports.clone());
+        let mut first_tags: VecDeque<PathBuf> = first.iter().cloned().collect();
+        let mut first_facts: VecDeque<PathBuf> = first.into_iter().collect();
+        let mut rest_tags: VecDeque<PathBuf> = rest.iter().cloned().collect();
+        let mut rest_facts: VecDeque<PathBuf> = rest.into_iter().collect();
+        background::keep(move || {
+            if latest.load(Ordering::SeqCst) != mine { return Next::Stop }
+            if let Some(path) = first_tags.pop_front() { reports.read_tags(&path, true); return Next::Again }
+            if let Some(path) = first_facts.pop_front() { reports.read_facts(&path); return Next::Again }
+            if !idle.load(Ordering::SeqCst) { background::pause(Duration::from_millis(50)); return Next::Again }
+            if let Some(path) = rest_tags.pop_front() { reports.read_tags(&path, true); return Next::Again }
+            if let Some(path) = rest_facts.pop_front() { reports.read_facts(&path); return Next::Again }
+            Next::Stop
         });
     }
 }

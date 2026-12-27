@@ -19,8 +19,13 @@ const MOST_PIXELS: u64 = 200_000_000;
 struct Found { at: u64, len: u32, size: [u32; 2] }
 
 /// The smallest picture inside that is at least this large, the right way up.
-pub fn preview(path: &Path, side: u32) -> Option<Opened> {
-    let mut r = BufReader::new(files::open(path).ok()?);
+pub fn preview(path: &Path, side: u32) -> Option<Opened> { preview_with(path, side, None) }
+
+/// The same, for a photo whose folder listing already says whether it is online only, so the
+/// file is opened once without a metadata request before it.
+pub fn preview_with(path: &Path, side: u32, online_only: Option<bool>) -> Option<Opened> {
+    let file = match online_only { Some(online) => files::open_known(path, online).ok()?, None => files::open(path).ok()? };
+    let mut r = BufReader::new(file);
     let (all, up) = pictures(&mut r)?;
     let best = all.into_iter().filter(|f| f.size[0].max(f.size[1]) >= side).min_by_key(|f| f.size[0] as u64 * f.size[1] as u64)?;
     r.seek(SeekFrom::Start(best.at)).ok()?;

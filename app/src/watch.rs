@@ -22,6 +22,24 @@ const LONGEST_REST_DEEP: Duration = Duration::from_secs(600);
 const STUCK: Duration = Duration::from_secs(1);
 /// How often to retry a file that stays unreadable and doesn't change.
 const TRIES: u8 = 20;
+/// A remote folder is not polled: the watcher sleeps this long (a day) between looks at its
+/// inbox, so a new Watch order (Refresh) wakes it and nothing wakes it on its own.
+const QUIET: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// When the watcher looks at a place again after a check that took `took`: local folders keep
+/// the brief check (`BETWEEN`..=longest); remote folders get `None` — no periodic check at all.
+/// A remote folder is listed again only by an explicit Refresh (a new Watch order) or the
+/// window regaining focus.
+pub fn rest_after(remote: bool, took: Duration, deep: bool) -> Option<Duration> {
+    if remote { return None }
+    let longest = if deep { LONGEST_REST_DEEP } else { LONGEST_REST };
+    Some((took * REST).clamp(BETWEEN, longest))
+}
+
+/// Whether a watched place is on a network share: a folder (or a deep folder) that is remote.
+pub fn source_is_remote(source: &Source) -> bool {
+    match source { Source::Folder(p) | Source::Deep(p) => bridgecraft_core::remote::is_remote(p), Source::Files(_) => false }
+}
 
 pub enum News {
     /// Everything in the place now. Only sent when it differs from before.
@@ -103,41 +121,46 @@ struct Known {
 /// What the thread does again and again.
 fn watching(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports, latest: Arc<AtomicU64>, busy: Busy) -> impl FnMut() -> Next {
     let mut watched: Option<Watched> = None;
-    let mut next = Instant::now() + BETWEEN;
+    // `None` means no periodic check is due: wait for the next order instead.
+    let mut next: Option<Instant> = Some(Instant::now() + BETWEEN);
     move || {
-        match background::wait(&inbox, next.saturating_duration_since(Instant::now())) {
+        let wait_for = next.map_or(QUIET, |at| at.saturating_duration_since(Instant::now()));
+        match background::wait(&inbox, wait_for) {
             Ok(Order::Watch(id, source, with_hidden, entries)) => {
-                watched = Some(Watched::new(id, source, with_hidden, entries));
-                next = Instant::now() + BETWEEN;
+                let w = Watched::new(id, source, with_hidden, entries);
+                next = if w.remote { None } else { Some(Instant::now() + BETWEEN) };
+                watched = Some(w);
             }
             Ok(Order::Tagged(path, before, after)) => {
                 if let Some(k) = watched.as_mut().and_then(|w| w.known.get_mut(&path)) { if k.picture == before { k.picture = after } }
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => return Next::Stop,
-            // Where nothing waits, it may not be time yet.
-            Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() < next => return Next::Rest,
+            // Where nothing waits, it may not be time yet; a remote folder is never polled.
+            Err(mpsc::RecvTimeoutError::Timeout) if next.is_none_or(|at| Instant::now() < at) => return Next::Rest,
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 let start = Instant::now();
                 *busy.lock().unwrap() = Some(start);
                 if let Some(w) = &mut watched { w.check(&news, &reports, &latest) }
                 *busy.lock().unwrap() = None;
-                let longest = if watched.as_ref().is_some_and(|w| matches!(w.source, Source::Deep(_))) { LONGEST_REST_DEEP } else { LONGEST_REST };
-                next = Instant::now() + (start.elapsed() * REST).clamp(BETWEEN, longest);
+                let took = start.elapsed();
+                next = watched.as_ref().and_then(|w| rest_after(w.remote, took, matches!(w.source, Source::Deep(_)))).map(|rest| Instant::now() + rest);
             }
         }
         Next::Again
     }
 }
 
-struct Watched { id: u64, source: Source, with_hidden: bool, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf> }
+struct Watched { id: u64, source: Source, with_hidden: bool, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf>, /// On a network share: never polled, listed again on Refresh.
+    remote: bool }
 
 impl Watched {
     fn new(id: u64, source: Source, with_hidden: bool, entries: Vec<Entry>) -> Self {
+        let remote = source_is_remote(&source);
         let known = entries.into_iter().map(|e| {
             let now = Some(seen(&e));
             (e.path.clone(), Known { tags: now, facts: now, picture: e.stamp(), was_away: e.online_only, entry: e, tries: 0, gone: false, sidecar_gone: false })
         }).collect();
-        Watched { id, source, with_hidden, known, new: HashSet::new() }
+        Watched { id, source, with_hidden, known, new: HashSet::new(), remote }
     }
 
     fn check(&mut self, news: &mpsc::Sender<News>, reports: &Reports, latest: &AtomicU64) {

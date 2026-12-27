@@ -124,8 +124,28 @@ pub fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + S
 fn not_ready(source: &Arc<dyn drives::Source>, root: &Path) -> bool { source.about(root).is_none() }
 fn not_ready_text(name: &str) -> String { tr!("{name} isn't ready. Put in its disc or card, or connect it, and try again", name) }
 
+/// How many of a remote folder's shown photos have their tags read straight away: about a screenful.
+pub const FIRST_SCREEN: usize = 24;
+
+/// Splits a remote folder's files into those read at once (the first `first` shown, plus the
+/// chosen ones) and the rest, which wait until previews have settled. Order follows `paths`.
+pub fn split_remote(paths: &[PathBuf], shown: &[PathBuf], selected: &[PathBuf], first: usize) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let mut ready: Vec<&PathBuf> = shown.iter().take(first).collect();
+    for path in selected { if !ready.contains(&path) { ready.push(path) } }
+    let (mut eager, mut later) = (Vec::new(), Vec::new());
+    for path in paths {
+        if ready.contains(&path) { eager.push(path.clone()) } else { later.push(path.clone()) }
+    }
+    (eager, later)
+}
+
 impl Bridge {
     pub fn at_computer(&self) -> bool { self.history.place == Place::Computer }
+
+    /// Whether the open place is on a network share (SMB, NFS and the like).
+    pub fn place_is_remote(&self) -> bool {
+        match &self.history.place { Place::Folder(p) => bridgecraft_core::remote::is_remote(p), _ => false }
+    }
 
     /// What to call a place on its own.
     pub fn name_of(&self, place: &Place) -> String {
@@ -165,10 +185,10 @@ impl Bridge {
     }
 
     /// Lists the open place again and reads everything in it. What was known about
-    /// the files stays until the new readings arrive.
+    /// the files stays until the new readings arrive. Pictures whose photo still has the
+    /// same stamp stay on screen (`thumbs.retain_known` once the new listing is in).
     pub fn load(&mut self) {
         self.remote.moved_on();
-        self.thumbs.clear();
         self.sidebar.wilt();
         self.open.trouble = None;
         self.open.set_aside();
@@ -202,10 +222,23 @@ impl Bridge {
         self.taking_back.cut_off = cut_off;
         self.files.order = order;
         self.files.replace(files);
+        self.thumbs.retain_known(&self.files.entries);
         // Watching would bring the rest after all.
         if stopped { self.watcher.rest(); self.message = t("Stopped. Refresh reads all folders").into() }
         else { self.watcher.watch(source, with_hidden, self.files.entries.clone()) }
-        self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
+        let paths: Vec<PathBuf> = self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect();
+        if self.place_is_remote() {
+            // A network share: read the first screenful's tags and facts now; the rest waits
+            // until the previews have settled, so the first pictures are not crowded out.
+            let shown: Vec<PathBuf> = self.files.shown.iter().filter_map(|&i| self.files.entries.get(i)).filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect();
+            let (first, rest) = split_remote(&paths, &shown, &self.files.selected_files(), FIRST_SCREEN);
+            let gate = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            self.remote_gate = Some(gate.clone());
+            self.tagger.read_remote(first, rest, gate);
+        } else {
+            self.remote_gate = None;
+            self.tagger.read(paths);
+        }
         self.pick_dropped();
     }
 
@@ -221,6 +254,7 @@ impl Bridge {
         self.remote.moved_on();
         self.files.order.clear();
         self.files.replace(found);
+        self.thumbs.retain_known(&self.files.entries);
     }
 
     /// Shows the files of all folders inside this one too, or only its own again.

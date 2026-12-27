@@ -154,8 +154,11 @@ impl Bridge {
         }
     }
 
-    fn refresh(&mut self) {
-        self.thumbs.clear_all();
+    /// Lists the place again on request. Unchanged pictures stay on screen; what failed is
+    /// tried again, and a remote folder gets a new Watch order (which restarts its timer/quiet).
+    pub(crate) fn refresh(&mut self) {
+        self.thumbs.retry_failed();
+        bridgecraft_core::pictures::try_all_again();
         self.load()
     }
 
