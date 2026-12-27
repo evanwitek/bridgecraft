@@ -1,8 +1,8 @@
 ; BridgeCraft-<version>-windows-x64-setup.exe, from what is in target\BridgeCraft:
 ;   makensis -DVERSION=0.1.0 -DOUT=target\release-files packaging\windows.nsi
 ; For the person who runs it only, so Windows asks for no administrator. A copy that was
-; installed here updates itself like any other. The version isn't in Windows' list of apps,
-; because it would be the old one after an update.
+; installed here updates itself like any other, and then corrects its version in Windows'
+; list of apps (core/src/update/listed.rs).
 Unicode true
 !include MUI2.nsh
 !include x64.nsh
@@ -10,6 +10,7 @@ Unicode true
 !define APP "$INSTDIR\BridgeCraft.exe"
 !define SERVER "$INSTDIR\bridgecraft-mcp.exe"
 !define LISTED "Software\Microsoft\Windows\CurrentVersion\Uninstall\BridgeCraft"
+!define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 
 Name BridgeCraft
 OutFile "..\${OUT}\BridgeCraft-${VERSION}-windows-x64-setup.exe"
@@ -76,6 +77,7 @@ Section
   CreateShortcut "$SMPROGRAMS\BridgeCraft.lnk" "${APP}"
 
   WriteRegStr HKCU "${LISTED}" DisplayName BridgeCraft
+  WriteRegStr HKCU "${LISTED}" DisplayVersion "${VERSION}"
   WriteRegStr HKCU "${LISTED}" DisplayIcon "${APP}"
   WriteRegStr HKCU "${LISTED}" Publisher BridgeCraft
   WriteRegStr HKCU "${LISTED}" URLInfoAbout "https://github.com/jasonsutter87/bridgecraft"
@@ -91,7 +93,7 @@ SectionEnd
 Section Uninstall
   Delete "${APP}"
   ${If} ${FileExists} "${APP}"
-    MessageBox MB_ICONEXCLAMATION "BridgeCraft is open. Close it, then try again." /SD IDOK
+    MessageBox MB_ICONEXCLAMATION "BridgeCraft is open. Close it, or choose Quit at its icon beside the clock, then try again." /SD IDOK
     Abort
   ${EndIf}
   Delete "${SERVER}"
@@ -104,5 +106,10 @@ Section Uninstall
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\BridgeCraft.lnk"
+  ; Starting with Windows, if it is this copy that does. core/src/at_login.rs writes it.
+  ReadRegStr $0 HKCU "${RUN}" BridgeCraft
+  ${If} $0 == '"${APP}" --in-tray'
+    DeleteRegValue HKCU "${RUN}" BridgeCraft
+  ${EndIf}
   DeleteRegKey HKCU "${LISTED}"
 SectionEnd

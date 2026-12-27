@@ -88,9 +88,9 @@ Open the Terminal and go to the project's folder: the main copy, not a worktree 
 
 Before the first one with your own keys, do [SIGNING.md](SIGNING.md).
 
-1. On a branch, put the new version in `Cargo.toml` (the line `version = "1.2.3"`, which is the only place), and run `cargo update --workspace` so that `Cargo.lock` follows.
+1. On a branch from `develop`, put the new version in `Cargo.toml` (the line `version = "1.2.3"`, which is the only place), and run `cargo update --workspace` so that `Cargo.lock` follows.
 2. In `CHANGELOG.md`, add a section `## 1.2.3` that says what changes for people. It becomes the text of the release.
-3. Push the branch and open a pull request. Nothing can be pushed to `main` directly. Besides the usual tests, the **Release** workflow makes a trial of the whole release with throwaway keys. It installs and removes every package, and updates an older version on a Mac and on Windows. Merge when all is green.
+3. Push the branch, and open a pull request into `develop`. When that is merged, open one from `develop` into `staging`, and merge it with **Create a merge commit**. On `staging`, besides the usual tests, the **Release** workflow makes a trial of the whole release with throwaway keys. It installs and removes every package, and updates an older version on a Mac and on Windows. When all is green, and the security test of `staging` found nothing above Info, open a pull request from `staging` into `main`, and merge it the same way.
 4. Take the merged `main`, and make the tag. Only the tag is pushed:
    ```
    cd path/to/bridgecraft
@@ -152,6 +152,7 @@ Copies that have installed it stay on it, because no copy ever goes back to an o
 | `BridgeCraft-…-windows-x64-setup.exe` | Windows, for one person, without an administrator |
 | `BridgeCraft-…-windows-x64-portable.zip` | Windows, to unpack anywhere |
 | `BridgeCraft-…-linux-x64` and `-arm64`, each `.AppImage`, `.deb`, `.rpm` | Linux from 2022 or later |
+| Beside each `.AppImage`, a `.AppImage.zsync` | AppImage managers, to fetch only what changed. They trust GitHub for it, not our signature |
 | `…update.tar.gz`, `update.json`, `update.json.minisig` | The app's own updater. The names must stay as they are |
 | `SHA256SUMS`, `SHA256SUMS.minisig` | To check a download |
 

@@ -1,5 +1,7 @@
 //! The only way from here to the internet. The street map uses it, which is off until
-//! someone turns it on, and so do updates, which can be turned off.
+//! someone turns it on, and so do updates, which can be turned off. A room to review in
+//! has its own way (room/src/line.rs), when someone starts one or joins one.
+use crate::lang::t;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -31,16 +33,16 @@ pub fn from_github(url: &str, most: u64) -> Result<Vec<u8>, String> {
     let agent = AGENT.get_or_init(|| agent("*/*", LONGEST));
     let mut url = url.to_owned();
     for _ in 0..MOST_HOPS {
-        if !is_github(&url) { return Err("the download was sent to another site".into()) }
-        let mut r = agent.get(&url).call().map_err(|_| "GitHub can't be reached now")?;
+        if !is_github(&url) { return Err(t("the download was sent to another site").into()) }
+        let mut r = agent.get(&url).call().map_err(|_| t("GitHub can't be reached now"))?;
         match r.status().as_u16() {
-            200 => return r.body_mut().with_config().limit(most).read_to_vec().map_err(|_| "the download was cut off or is too large".into()),
-            301 | 302 | 303 | 307 | 308 => url = r.headers().get("location").and_then(|v| v.to_str().ok()).ok_or("GitHub gave an odd answer")?.into(),
-            404 => return Err("there is nothing to download yet".into()),
-            _ => return Err("GitHub gave an odd answer".into()),
+            200 => return r.body_mut().with_config().limit(most).read_to_vec().map_err(|_| t("the download was cut off or is too large").into()),
+            301 | 302 | 303 | 307 | 308 => url = r.headers().get("location").and_then(|v| v.to_str().ok()).ok_or_else(|| t("GitHub gave an odd answer"))?.into(),
+            404 => return Err(t("there is nothing to download yet").into()),
+            _ => return Err(t("GitHub gave an odd answer").into()),
         }
     }
-    Err("GitHub gave an odd answer".into())
+    Err(t("GitHub gave an odd answer").into())
 }
 
 fn is_github(url: &str) -> bool {
@@ -65,12 +67,23 @@ mod tests {
         assert!(matches!(agent("*/*", Duration::from_secs(5)).get("http://127.0.0.1:1/").call(), Err(ureq::Error::RequireHttpsOnly(_))));
     }
 
+    /// For packaging/test-offline.sh, which cuts this program off and wants to see that.
+    #[test]
+    #[ignore]
+    fn the_internet_is_there() {
+        use std::net::{TcpStream, ToSocketAddrs};
+        // Without a name to look up too, in case only that fails.
+        let named = "github.com:443".to_socket_addrs().map(Iterator::collect::<Vec<_>>).unwrap_or_default();
+        let all = named.into_iter().chain(["1.1.1.1:443".parse().unwrap(), "8.8.8.8:443".parse().unwrap()]);
+        assert!(all.into_iter().any(|a| TcpStream::connect_timeout(&a, Duration::from_secs(5)).is_ok()), "nobody answers");
+    }
+
     #[test]
     fn nothing_else_uses_the_network() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src"].map(|p| root.join(p)).to_vec(), 0);
+        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src", "room/src"].map(|p| root.join(p)).to_vec(), 0);
         while let Some(d) = folders.pop() {
-            for f in std::fs::read_dir(d).unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("net.rs") && !f.ends_with("app/src/streets.rs")) {
+            for f in std::fs::read_dir(d).unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("net.rs") && !f.ends_with("app/src/streets.rs") && !f.ends_with("room/src/line.rs") && !f.ends_with("room/src/relay.rs")) {
                 if f.is_dir() { folders.push(f); continue }
                 let text = std::fs::read_to_string(&f).unwrap();
                 for way in ["ureq", "TcpStream", "UdpSocket", "to_socket_addrs", "rustls"] { assert!(!text.contains(way), "{way} in {}", f.display()) }

@@ -1,12 +1,14 @@
 //! Turns a file into pixels: our own decoders first, then the system's.
+use crate::words::t;
+use crate::colours::{self, Space};
 use crate::entry::{ext_of, Kind};
-use crate::files;
+use crate::{files, fonts, photoshop};
 use crate::icons::Session;
 use image::codecs::jpeg::JpegEncoder;
 use image::{metadata::Orientation, DynamicImage, ImageDecoder, ImageReader, RgbaImage};
 use std::io::{self, BufReader};
 use std::path::Path;
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 use {
     crate::icons::memory_of,
     std::collections::BTreeMap, std::io::Read, std::os::unix::process::ExitStatusExt, std::path::PathBuf, std::process::{Command, Stdio},
@@ -14,12 +16,36 @@ use {
 };
 
 pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) }
-/// Windows also makes thumbnails of videos.
-pub fn has_thumbnail(kind: Kind) -> bool { can_show(kind) || (cfg!(windows) && kind == Kind::Video) }
+/// Windows also makes thumbnails of videos, and every system can have something that draws the first page of a PDF.
+pub fn has_thumbnail(path: &Path, kind: Kind) -> bool { can_show(kind) || (cfg!(windows) && kind == Kind::Video) || (cfg!(not(target_arch = "wasm32")) && (is_pdf(path) || fonts::can_draw(path))) }
+fn is_pdf(path: &Path) -> bool { ext_of(path) == "pdf" }
 
 /// The picture as it should be seen, no wider or higher than `side`.
 pub fn decode(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     match decode_ourselves(path, side) { Ours::Done(img) => img, Ours::AskSystem => decode_by_system(session, path, side) }
+}
+
+/// Asked for as a `side`: as large as the picture itself is.
+pub const OWN_SIZE: u32 = u32::MAX;
+/// Even then no larger than this many pixels, which take 600 MB.
+const MOST_AT_ONCE: u64 = 150_000_000;
+
+/// A picture as it was decoded, and what its numbers mean.
+pub struct Opened { pub img: DynamicImage, pub space: Space }
+
+/// As it goes to the screen. The colours come last, when there are fewer pixels to change.
+fn finished(o: Opened, side: u32) -> RgbaImage {
+    let mut img = sized(o.img, side);
+    colours::to_srgb(&mut img, &o.space);
+    img
+}
+
+fn sized(img: DynamicImage, side: u32) -> RgbaImage {
+    let (w, h) = (img.width() as u64, img.height() as u64);
+    if side != OWN_SIZE { return img.thumbnail(side, side).to_rgba8() }
+    if w * h <= MOST_AT_ONCE { return img.into_rgba8() }
+    let k = (MOST_AT_ONCE as f64 / (w * h) as f64).sqrt();
+    img.thumbnail((w as f64 * k) as u32, (h as f64 * k) as u32).to_rgba8()
 }
 
 /// What came of trying our own decoders.
@@ -27,23 +53,46 @@ pub enum Ours { Done(Option<RgbaImage>), AskSystem }
 
 /// The quick part: never waits for another program.
 pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
+    if fonts::can_draw(path) { return Ours::Done(fonts::picture(path, side)) }
+    // Posters can have more pixels than we would open. This reads only some of them.
+    if matches!(ext_of(path).as_str(), "psd" | "psb") {
+        if let Some(o) = photoshop::picture(path, side) { return Ours::Done(Some(finished(o, side))) }
+    }
     // Before anything opens it, and whatever its name says it is.
     let Ok(size) = pixels(path) else { return Ours::Done(None) };
     if size.is_some_and(|n| n > MOST_PIXELS) { return Ours::Done(None) }
+    // To see a RAW photo's own pixels, it has to be developed.
+    if Kind::of(path) == Kind::Raw && side != OWN_SIZE {
+        if let Some(o) = crate::embedded::preview(path, side) { return Ours::Done(Some(finished(turned(o, path), side))) }
+    }
     let ours = Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr");
     let own = if ours { open(path) } else { Err(Why::Unreadable) };
     match own {
-        Ok(img) => Ours::Done(Some(img.thumbnail(side, side).to_rgba8())),
+        Ok(o) => Ours::Done(Some(finished(o, side))),
         Err(Why::TooLarge) => Ours::Done(None),
         Err(Why::Unreadable) => Ours::AskSystem,
     }
 }
 
+/// Windows may enlarge what it has to the size it is asked for.
+const MOST_FROM_SYSTEM: u32 = 8192;
+
 /// For what our own decoders can't read. This can take many seconds.
 pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     if files::is_online_only(path) { return None }
-    let img = mac_converter(path, side).or_else(|| session.thumbnail(path, side).map(DynamicImage::from))?;
-    Some(img.thumbnail(side, side).to_rgba8())
+    let o = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(|i| Opened { img: i.into(), space: Space::Srgb })).or_else(|| photoshop::small(path))?;
+    Some(finished(turned(o, path), side))
+}
+
+/// As the `.xmp` file beside a RAW photo asks for.
+fn turned(o: Opened, path: &Path) -> Opened {
+    let img = match crate::meta::turn::beside(path) { 1 => o.img.rotate90(), 2 => o.img.rotate180(), 3 => o.img.rotate270(), _ => o.img };
+    Opened { img, ..o }
+}
+
+/// What a decoder found about colours. Whatever is wrong with that, the picture can still be shown.
+pub fn space_of(d: &mut impl ImageDecoder) -> Space {
+    match d.icc_profile() { Ok(Some(b)) => Space::Icc(b), _ => colours::said_in_exif(d.exif_metadata().ok().flatten()) }
 }
 
 /// How many pixels a file claims to have, going by what is in it. `None` if
@@ -65,7 +114,7 @@ pub fn jpeg(mut img: RgbaImage, most: usize) -> Result<Vec<u8>, String> {
         flat.write_with_encoder(JpegEncoder::new_with_quality(&mut out, QUALITY)).map_err(|e| e.to_string())?;
         if out.len() <= most { return Ok(out) }
         let side = img.width().max(img.height()) * 3 / 4;
-        if side == 0 { return Err("the picture can't be made small enough".into()) }
+        if side == 0 { return Err(t("the picture can't be made small enough").into()) }
         img = DynamicImage::from(img).thumbnail(side, side).to_rgba8();
     }
 }
@@ -75,24 +124,44 @@ pub fn jpeg(mut img: RgbaImage, most: usize) -> Result<Vec<u8>, String> {
 const MOST_PIXELS: u64 = if cfg!(target_arch = "wasm32") { 100_000_000 } else { 500_000_000 };
 const MOST_BYTES: u64 = if cfg!(target_arch = "wasm32") { 512 << 20 } else { 2 << 30 };
 
+/// Whether a picture of this many bytes can be this large, if a byte holds at most so many pixels.
+/// More is a lie that would cost a lot of memory.
+fn could_hold(bytes: u64, (w, h): (u32, u32), for_a_byte: u64) -> bool {
+    const SMALL: u64 = 10_000_000;
+    let pixels = w as u64 * h as u64;
+    pixels < SMALL || pixels / for_a_byte < bytes
+}
+/// Even one colour needs a bit for each 8 by 8 pixels, so it is 512 at most, and some to spare.
+pub(crate) fn jpeg_could_hold(bytes: u64, size: (u32, u32)) -> bool { could_hold(bytes, size, 2_000) }
+/// The most pixels for a byte in the best case of each kind. The others don't take their memory at once.
+fn most_for_a_byte(of: Option<image::ImageFormat>) -> u64 {
+    match of { Some(image::ImageFormat::Jpeg | image::ImageFormat::Bmp) => 2_000, Some(image::ImageFormat::Gif) => 4_000, Some(image::ImageFormat::Png) => 10_000, _ => u64::MAX }
+}
+
 enum Why { TooLarge, Unreadable }
 
-fn open(path: &Path) -> Result<DynamicImage, Why> {
+fn open(path: &Path) -> Result<Opened, Why> {
     let file = files::open(path).map_err(|_| Why::Unreadable)?;
     // Some decoders read all of it first.
     if file.metadata().is_ok_and(|m| m.len() > files::LARGEST) { return Err(Why::TooLarge) }
+    let size = file.metadata().map_or(u64::MAX, |m| m.len());
     let known = ImageReader::new(BufReader::new(file)).with_guessed_format().map_err(|_| Why::Unreadable)?;
+    let most = most_for_a_byte(known.format());
     let mut d = known.into_decoder().map_err(|_| Why::Unreadable)?;
     if d.total_bytes() > MOST_BYTES { return Err(Why::TooLarge) }
+    if !could_hold(size, d.dimensions(), most) { return Err(Why::TooLarge) }
     let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
+    let space = space_of(&mut d);
     let mut img = DynamicImage::from_decoder(d).map_err(|_| Why::Unreadable)?;
     img.apply_orientation(turn);
-    Ok(img)
+    Ok(Opened { img, space })
 }
 
-/// On a Mac, RAW, layered and HEIC files go through its own image converter.
-#[cfg(target_os = "macos")]
-fn mac_converter(path: &Path, side: u32) -> Option<DynamicImage> {
+/// Another program that draws the file. On a Mac, its own image converter does that for RAW,
+/// layered and HEIC files and PDFs. On Linux, only PDFs have one.
+#[cfg(unix)]
+fn converter(path: &Path, side: u32) -> Option<Opened> {
+    if !cfg!(target_os = "macos") && !is_pdf(path) { return None }
     use std::os::unix::fs::PermissionsExt;
     let version = version(path)?;
     if STOPPED.lock().unwrap().get(path) == Some(&version) { return None }
@@ -100,39 +169,61 @@ fn mac_converter(path: &Path, side: u32) -> Option<DynamicImage> {
     let only_us = std::fs::Permissions::from_mode(0o700);
     let place = tempfile::Builder::new().prefix("bridgecraft-").permissions(only_us).tempdir().ok()?;
     let made = place.path().join("picture.png");
-    let mut sips = Command::new("/usr/bin/sips");
-    sips.args(["-s", "format", "png", "-Z", &side.to_string()]).arg(path).arg("--out").arg(&made);
+    let mut program = if cfg!(target_os = "macos") { sips(path, side, &made) } else { pdftoppm(path, side, &made) };
     let time = longest(path);
-    match within(limit_work(&mut sips, time), time, MOST_MEMORY) {
+    match within(limit_work(&mut program, time), time, MOST_MEMORY) {
         End::Worked => open(&made).ok(),
         End::Failed => None,
         End::Stopped => { STOPPED.lock().unwrap().insert(path.into(), version); None }
     }
 }
 
+#[cfg(unix)]
+fn sips(path: &Path, side: u32, made: &Path) -> Command {
+    let mut c = Command::new("/usr/bin/sips");
+    c.args(["-s", "format", "png"]);
+    if side != OWN_SIZE { c.args(["-Z", &side.to_string()]); }
+    c.arg(path).arg("--out").arg(made);
+    c
+}
+
+/// Poppler's own program, which most Linux desktops have. It is under the GPL and no part of
+/// BridgeCraft: where it isn't installed, a PDF has a plain card.
+#[cfg(unix)]
+fn pdftoppm(path: &Path, side: u32, made: &Path) -> Command {
+    const LARGE: u32 = 4096;
+    let mut c = Command::new("pdftoppm");
+    // Libraries that came with an AppImage are for BridgeCraft alone.
+    c.env_remove("LD_LIBRARY_PATH");
+    c.args(["-f", "1", "-l", "1", "-singlefile", "-png", "-scale-to", &side.min(LARGE).to_string()]);
+    // It adds the ending itself. A path that starts at the top can't be taken for an option.
+    c.arg(path).arg(made.with_extension(""));
+    c
+}
+
 /// Files whose conversion had to be stopped, as they were then. Trying the same
 /// file again, perhaps at another size, would only take as long again.
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 static STOPPED: Mutex<BTreeMap<PathBuf, Version>> = Mutex::new(BTreeMap::new());
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 type Version = (u64, SystemTime);
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 fn version(path: &Path) -> Option<Version> { let m = path.metadata().ok()?; Some((m.len(), m.modified().ok()?)) }
 
 /// Lets files be tried again that took too long before.
 pub fn try_all_again() {
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     STOPPED.lock().unwrap().clear();
 }
 
 /// Set once, when the program is about to end.
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 static ENDING: AtomicBool = AtomicBool::new(false);
 
 /// Ends the converter, if it is at work, and starts no more. Call this when the
 /// program ends: otherwise the converter would go on by itself until its own limit.
 pub fn stop_converting() {
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     {
         ENDING.store(true, SeqCst);
         // Whoever holds this is stopping the converter now. That takes a moment, but a dead disk can take forever.
@@ -140,22 +231,22 @@ pub fn stop_converting() {
         while TURN.try_lock().is_err() && start.elapsed() < Duration::from_secs(1) { std::thread::sleep(Duration::from_millis(5)) }
     }
 }
-#[cfg(not(target_os = "macos"))]
-fn mac_converter(_: &Path, _: u32) -> Option<DynamicImage> { None }
+#[cfg(not(unix))]
+fn converter(_: &Path, _: u32) -> Option<Opened> { None }
 
 /// Large RAW photos take a few seconds, and more from a slow disk.
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 const LONGEST: Duration = Duration::from_secs(30);
-/// Drawings are quick unless they are made to be slow.
-#[cfg(target_os = "macos")]
+/// Drawings and pages are quick unless they are made to be slow.
+#[cfg(unix)]
 const LONGEST_SVG: Duration = Duration::from_secs(5);
 
-#[cfg(target_os = "macos")]
-fn longest(path: &Path) -> Duration { if is_svg(path) { LONGEST_SVG } else { LONGEST } }
+#[cfg(unix)]
+fn longest(path: &Path) -> Duration { if is_svg(path) || is_pdf(path) { LONGEST_SVG } else { LONGEST } }
 
 /// Whatever its name says, as the converter goes by what is in a file too. An SVG
 /// is XML, which starts with `<`, perhaps after a mark for the kind of text and some space.
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 fn is_svg(path: &Path) -> bool {
     let mut b = vec![];
     let _ = files::open(path).and_then(|f| f.take(4096).read_to_end(&mut b));
@@ -164,20 +255,20 @@ fn is_svg(path: &Path) -> bool {
 
 /// Not every format says how large its picture is before it is opened. A RAW photo
 /// of 150 megapixels needs just under this much, and one of 100 about 1.4 GB.
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 const MOST_MEMORY: u64 = 2 << 30;
 
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 #[derive(Debug, PartialEq)]
 enum End { Worked, Failed, Stopped }
 
 /// Held while the converter works.
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 static TURN: Mutex<()> = Mutex::new(());
 
 /// Has the system itself stop a program after this much processor time. That works
 /// even when we have crashed and nobody watches it any more.
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 fn limit_work(program: &mut Command, time: Duration) -> &mut Command {
     use std::os::unix::process::CommandExt;
     let most = libc::rlimit { rlim_cur: time.as_secs(), rlim_max: time.as_secs() };
@@ -189,7 +280,7 @@ fn limit_work(program: &mut Command, time: Duration) -> &mut Command {
 
 /// Runs a program within these limits. If it goes over one, it is
 /// stopped. Only one runs at a time, so that two large pictures don't add up.
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 fn within(program: &mut Command, limit: Duration, memory: u64) -> End {
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     if ENDING.load(SeqCst) { return End::Failed }
@@ -212,6 +303,38 @@ fn within(program: &mut Command, limit: Duration, memory: u64) -> End {
 mod tests {
     use super::*;
     #[test]
+    fn tiny_files_of_other_kinds_that_claim_to_be_huge_are_not_tried() {
+        let d = tempfile::tempdir().unwrap();
+        let gif = [b"GIF89a".to_vec(), [22_000u16.to_le_bytes(), 22_000u16.to_le_bytes()].concat(), vec![0x80, 0, 0, 0, 0, 0, 255, 255, 255], vec![0x2C, 0, 0, 0, 0], [22_000u16.to_le_bytes(), 22_000u16.to_le_bytes()].concat(), vec![0, 2, 1, 0x44, 0, 0x3B]].concat();
+        let p = d.path().join("a.gif");
+        std::fs::write(&p, gif).unwrap();
+        assert!(matches!(open(&p), Err(Why::TooLarge)));
+        // One colour all over, as small as such files get.
+        for (name, format) in [("b.png", image::ImageFormat::Png), ("b.gif", image::ImageFormat::Gif), ("b.bmp", image::ImageFormat::Bmp)] {
+            let p = d.path().join(name);
+            image::RgbImage::from_pixel(3400, 3400, image::Rgb([9; 3])).save_with_format(&p, format).unwrap();
+            assert!(open(&p).is_ok(), "{name}, {} bytes", std::fs::metadata(&p).unwrap().len());
+        }
+    }
+
+    /// 634 bytes that claimed 10,000 by 10,000 pixels took 300 MB and ten seconds.
+    #[test]
+    fn a_tiny_jpeg_that_claims_to_be_huge_is_not_tried() {
+        assert!(!jpeg_could_hold(634, (10_000, 10_000)) && !jpeg_could_hold(90_000, (22_000, 22_000)));
+        // The emptiest ones that can be made still open, and so do small ones that were cut off.
+        assert!(jpeg_could_hold(100_000_000 / 512, (10_000, 10_000)) && jpeg_could_hold(600, (3_000, 3_000)));
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a.jpg");
+        image::RgbImage::from_pixel(4000, 4000, image::Rgb([255; 3])).save(&p).unwrap();
+        assert!(open(&p).is_ok(), "one white picture of {} bytes", p.metadata().unwrap().len());
+        let mut b = std::fs::read(&p).unwrap();
+        let at = b.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+        b[at + 5..at + 9].copy_from_slice(&[0xF0, 0, 0xF0, 0]);
+        std::fs::write(&p, b).unwrap();
+        assert!(matches!(open(&p), Err(Why::TooLarge)));
+    }
+
+    #[test]
     fn a_jpeg_shrinks_to_fit_and_see_through_is_white() {
         let noise = RgbaImage::from_fn(400, 300, |x, y| image::Rgba([((x * 7919) ^ (y * 104729)) as u8, (x * y) as u8, (x ^ y) as u8, 255]));
         let b = jpeg(noise, 20_000).unwrap();
@@ -220,6 +343,60 @@ mod tests {
         let clear = image::load_from_memory(&jpeg(RgbaImage::new(8, 8), 20_000).unwrap()).unwrap().to_rgb8();
         assert!(clear.pixels().all(|p| p.0 == [255; 3]));
         assert!(jpeg(RgbaImage::new(8, 8), 10).is_err());
+    }
+    #[test]
+    fn photos_look_the_same_whatever_their_profile() {
+        use image::{codecs::{jpeg::JpegEncoder, png::PngEncoder}, ExtendedColorType::Rgb8, ImageEncoder};
+        use moxcms::ColorProfile;
+        let d = tempfile::tempdir().unwrap();
+        let green = [60u8, 160, 80];
+        let all = [("srgb", green, None), ("named", green, Some(ColorProfile::new_srgb())), ("adobe", [102, 159, 86], Some(ColorProfile::new_adobe_rgb())), ("p3", [89, 158, 89], Some(ColorProfile::new_display_p3()))];
+        for (name, c, profile) in all {
+            let px = c.repeat(64 * 48);
+            for ending in ["jpg", "png"] {
+                let (p, mut out) = (d.path().join(format!("{name}.{ending}")), vec![]);
+                let icc = profile.as_ref().map(|p| p.encode().unwrap());
+                if ending == "jpg" { let mut e = JpegEncoder::new_with_quality(&mut out, 100); if let Some(b) = icc { e.set_icc_profile(b).unwrap() } e.write_image(&px, 64, 48, Rgb8).unwrap() }
+                else { let mut e = PngEncoder::new(&mut out); if let Some(b) = icc { e.set_icc_profile(b).unwrap() } e.write_image(&px, 64, 48, Rgb8).unwrap() }
+                std::fs::write(&p, &out).unwrap();
+                for side in [32, OWN_SIZE] {
+                    let Ours::Done(Some(i)) = decode_ourselves(&p, side) else { panic!("{name}.{ending}") };
+                    assert!(i.pixels().all(|x| (0..3).all(|n| x.0[n].abs_diff(green[n]) <= 4)), "{name}.{ending}: {:?}", i[(5, 5)]);
+                }
+                assert_eq!(std::fs::read(&p).unwrap(), out, "nothing is written to it");
+            }
+        }
+    }
+    /// One page, 200 by 100 points: red, with a blue right half.
+    #[cfg(unix)]
+    fn pdf() -> Vec<u8> {
+        let draw = "1 0 0 rg 0 0 200 100 re f 0 0 1 rg 100 0 100 100 re f";
+        let parts = ["<</Type/Catalog/Pages 2 0 R>>".into(), "<</Type/Pages/Kids[3 0 R]/Count 1>>".into(), "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R>>".into(), format!("<</Length {}>>stream\n{draw}\nendstream", draw.len())];
+        let (mut out, mut at) = ("%PDF-1.4\n".to_owned(), vec![]);
+        for (i, p) in parts.iter().enumerate() { at.push(out.len()); out += &format!("{} 0 obj\n{p}\nendobj\n", i + 1) }
+        let table = out.len();
+        out += "xref\n0 5\n0000000000 65535 f \n";
+        for a in at { out += &format!("{a:010} 00000 n \n") }
+        (out + &format!("trailer<</Size 5/Root 1 0 R>>\nstartxref\n{table}\n%%EOF\n")).into_bytes()
+    }
+    #[cfg(unix)]
+    #[test]
+    fn a_pdf_shows_its_first_page() {
+        if cfg!(not(target_os = "macos")) && Command::new("pdftoppm").arg("-v").output().is_err() {
+            assert!(std::env::var_os("CI").is_none(), "pdftoppm is needed for this test");
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("-a b.pdf");
+        std::fs::write(&p, pdf()).unwrap();
+        for side in [64, 400] {
+            let img = decode(&Session::start(), &p, side).expect("it is drawn");
+            assert_eq!((img.width(), img.height()), (side, side / 2));
+            let at = |x: u32| img.get_pixel(side * x / 4, side / 4).0;
+            assert!(at(1)[0] > 200 && at(1)[2] < 90 && at(3)[2] > 200 && at(3)[0] < 90, "{:?} {:?}", at(1), at(3));
+        }
+        for bad in [&b"%PDF-1.4 nothing"[..], b"", &pdf()[..90]] { std::fs::write(&p, bad).unwrap(); assert!(decode(&Session::start(), &p, 64).is_none()) }
+        assert!(has_thumbnail(&p, Kind::Document) && !has_thumbnail(Path::new("a.docx"), Kind::Document));
     }
     #[cfg(target_os = "macos")]
     #[test]

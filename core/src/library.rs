@@ -1,4 +1,6 @@
 //! Favorites and collections. Collections only point at files; they never move them.
+use crate::words::t;
+use crate::tr;
 use crate::entry::{self, Entry};
 use crate::clock::Instant;
 use crate::disk::{self as fs, File, TryLockError};
@@ -21,6 +23,11 @@ pub struct Library {
     /// Folders opened lately, newest first.
     pub recent: Vec<PathBuf>,
     pub collections: BTreeMap<String, Vec<PathBuf>>,
+    /// Photoshop droplets and other programs that the person added to "Open in".
+    pub droplets: Vec<PathBuf>,
+    /// Where the color settings are that several computers share.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color_folder: Option<PathBuf>,
 }
 
 impl Library {
@@ -28,7 +35,7 @@ impl Library {
     /// caller can avoid saving over it.
     pub fn load(file: &Path) -> Result<Library, String> {
         match fsutil::twice(|| files::read(file, LARGEST)) {
-            Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("{} is damaged: {e}", fsutil::name_of(file))),
+            Ok(b) => serde_json::from_slice(&b).map_err(|e| tr!("{name} is damaged: {why}", name = fsutil::name_of(file), why = e)),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Library::default()),
             Err(e) => Err(e.to_string()),
         }
@@ -54,7 +61,7 @@ impl Library {
     /// Keeps collections and favorites pointing at files after a rename.
     pub fn follow(&mut self, steps: &[Step]) {
         let new: HashMap<&PathBuf, &PathBuf> = steps.iter().map(|s| (&s.from, &s.to)).collect();
-        for p in self.favorites.iter_mut().chain(self.collections.values_mut().flatten()) {
+        for p in self.favorites.iter_mut().chain(&mut self.droplets).chain(self.collections.values_mut().flatten()) {
             if let Some(to) = new.get(p) { *p = to.to_path_buf() }
         }
     }
@@ -91,7 +98,7 @@ pub(crate) fn turn(file: &Path, patience: Duration) -> Result<Option<File>, Stri
         match lock.try_lock() {
             Ok(()) => return Ok(Some(lock)),
             Err(TryLockError::WouldBlock) if start.elapsed() < patience => background::pause(Duration::from_millis(5)),
-            Err(TryLockError::WouldBlock) => return Err("another copy of BridgeCraft is using the library".into()),
+            Err(TryLockError::WouldBlock) => return Err(t("another copy of BridgeCraft is using the library").into()),
             // Some network disks have no locks. Reading it again first still helps there.
             Err(TryLockError::Error(_)) => return Ok(None),
         }
@@ -106,11 +113,11 @@ pub enum Place { Folder(PathBuf), Collection(String), Computer }
 /// How the files of a place are shown.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum View { Thumbnails, Details, List, Map }
+pub enum View { Thumbnails, Filmstrip, Details, List, Map, Timeline }
 
 /// What a place shows: all of a folder, or the files a collection points at.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Source { Folder(PathBuf), Files(Vec<PathBuf>) }
+pub enum Source { Folder(PathBuf), Files(Vec<PathBuf>), /** A folder with the files of all folders inside it. */ Deep(PathBuf) }
 
 impl Place {
     /// Nothing for the computer. Its drives come from `drives`, and only to the window.
@@ -135,6 +142,7 @@ impl Source {
     pub fn list(&self, with_hidden: bool) -> io::Result<Vec<Entry>> {
         match self {
             Source::Folder(p) => entry::list(p, with_hidden),
+            Source::Deep(p) => crate::deep::list(p, with_hidden, &Default::default(), |_| {}),
             Source::Files(files) => Ok(files.iter().filter_map(|p| entry::load(p)).filter(|e| with_hidden || !e.hidden).collect()),
         }
     }

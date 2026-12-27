@@ -118,6 +118,10 @@ impl Bridge {
             self.collect_news();
             self.collect_tags();
             let answer = match c.request {
+                // The friend didn't agree to be seen by an assistant.
+                _ if self.in_room() => Err("the person is reviewing photos with a friend. Try again later".into()),
+                // They closed it, and wouldn't see what it does.
+                _ if self.tray.hidden => Err("the window is closed. The person can open it again from the tray".into()),
                 Request::State => Ok((self.state(), None)),
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
                 // It would give away where photos were taken.
@@ -156,6 +160,10 @@ impl Bridge {
         if busy { Err("the person is in the middle of something in this window. Try again later".into()) } else { Ok(()) }
     }
 
+    /// After each frame is laid out: a picture that is on its way must not show what the person
+    /// opened after it was asked for.
+    pub fn guard_pictures(&self, ctx: &egui::Context) { if self.remote.is_posing() && self.undisturbed(ctx).is_err() { self.remote.moved_on() } }
+
     fn on_map(&self) -> bool { self.look.view == View::Map || self.files.from_map }
 
     /// Whether assistants may not know what is selected.
@@ -179,6 +187,7 @@ impl Bridge {
     pub fn show(&mut self, ctx: &egui::Context, mut s: Show) -> Result<(), String> {
         self.undisturbed(ctx)?;
         if s.place == Some(Place::Computer) { return Err("give a folder or a collection".into()) }
+        if s.filter.as_ref().is_some_and(|f| !f.is_reasonable()) { return Err("the filter is too long".into()) }
         // Whether review opens depends on what is selected, so nothing at all is done.
         if s.review == Some(true) && s.select.is_none() && self.hides_choice() { return Err("review can't be opened now. Photo locations are turned off for assistants".into()) }
         // Review goes on with a hidden file by itself when the folder changes. That a filter
@@ -190,7 +199,7 @@ impl Bridge {
         if s.place.is_some() && to_map && self.streets.is_on() { self.act(Act::View(View::Thumbnails)); s.view = None }
         if let Some(p) = s.place { self.act(Act::Go(p)) }
         if let Some((by, down)) = s.sort { self.act(Act::Sort(by, down)) }
-        if let Some(v) = s.view { self.act(Act::View(v)) }
+        if let Some(v) = s.view { self.show_view(v) }
         if let Some(f) = s.filter {
             // What stays selected or under review must not depend on whether a hidden file passes.
             self.files.unselect_hidden();

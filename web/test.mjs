@@ -40,7 +40,7 @@ page.on('pageerror', e => complaints.push(String(e)));
 await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.error(`blocked: ${e.violatedDirective} ${e.blockedURI}`)));
 
 /** What the window shows, in words: see `shown` in app/src/web/mod.rs. */
-const shown = () => page.evaluate(async () => {
+const shown = (of = page) => of.evaluate(async () => {
   const app = document.querySelector('script[type=module]').src;
   return (await import(app.replace('app.js', 'bridgecraft.js'))).shown();
 });
@@ -96,7 +96,7 @@ try {
     await page.waitForTimeout(3000);
   });
   await step('sets stars and a label', async () => {
-    await click(400, 250);
+    await click(300, 250);
     await until('a click selects', /1 selected.*Now at Boats at sunset\.webp: 5 stars, Green, sea/);
     await press('3');
     await until('three stars', /Now at Boats at sunset\.webp: 3 stars, Green/);
@@ -114,19 +114,19 @@ try {
     await press('Escape');
   });
   await step('renames with a preview and takes it back', async () => {
-    await click(400, 250);
+    await click(300, 250);
     await press('ControlOrMeta+a');
     await until('all', /9 selected/);
     await press('F2');
     await page.waitForTimeout(400);
     await shot('rename-box');
-    await click(513, 556);
+    await click(513, 569);
     await until('the new names', /Renamed 9 files.*_001/);
     await press('ControlOrMeta+z');
     await until('the old names', /Restored 9 files/);
   });
   await step('reviews one at a time', async () => {
-    await click(400, 250);
+    await click(300, 250);
     await press('Space');
     await until('review', /, Review\./);
     await press('ArrowRight');
@@ -140,7 +140,7 @@ try {
   await step('adds pictures and refuses what is none', async () => {
     const bad = png(8, 8); bad.fill(255, 60);
     await page.setInputFiles('#files', [file('mine.png', png(300, 200)), file('<img src=x onerror=alert(1)>.png', png(20, 20)), file('huge.png', png(60_000, 60_000, 1)), file('bad.jpg', Buffer.from('not a picture')), file('notes.txt', Buffer.from('text'))]);
-    await until('the added pictures', /^Your pictures.*Added 2 pictures\. Not added: huge\.png.*and 2 more.* 2 items/);
+    await until('the added pictures', /^Your pictures.*Pictures added: 2\. Not added: huge\.png.*and 2 more.* 2 items/);
     assert.equal(await page.locator('img[src=x]').count(), 0);
   });
   await step('takes a dropped picture', async () => {
@@ -150,7 +150,7 @@ try {
       return data;
     }, [...png(40, 30)]);
     for (const event of ['dragenter', 'dragover', 'drop']) await page.dispatchEvent('#app', event, { dataTransfer: data });
-    await until('the dropped picture', /^Your pictures.*Added 1 picture.* 3 items/);
+    await until('the dropped picture', /^Your pictures.*Pictures added: 1.* 3 items/);
   });
   await step('goes on after a file that goes wrong', async () => {
     await page.evaluate(() => {
@@ -158,12 +158,12 @@ try {
       String.prototype.replace = function (...how) { if (String(this) === 'odd.png') throw new Error('on purpose'); return replace.apply(this, how); };
     });
     await page.setInputFiles('#files', [file('odd.png', png(8, 8)), file('fine.png', png(8, 8))]);
-    await until('the other file', /Added 1 picture\. Not added: odd\.png: something went wrong \(on purpose\).* 4 items/);
+    await until('the other file', /Pictures added: 1\. Not added: odd\.png: something went wrong \(on purpose\).* 4 items/);
     await page.setInputFiles('#files', [file('later.png', png(8, 8))]);
-    await until('a later file', /Added 1 picture\. 5 items/);
+    await until('a later file', /Pictures added: 1\. 5 items/);
   });
   await step('downloads a copy', async () => {
-    await click(400, 250);
+    await click(300, 250);
     await press('5');
     await until('five stars', /<img src=x onerror=alert\(1\)>\.png: 5 stars/);
     await openMenu();
@@ -171,9 +171,14 @@ try {
     const bytes = await readFile(await download.path());
     assert.match(bytes.toString('latin1'), /xmp:Rating/, 'the copy has its stars inside');
   });
-  await step('shows the map', async () => {
+  await step('shows the filmstrip and the map', async () => {
     await press('ControlOrMeta+[');
     await until('back', /^World trip/);
+    await click(722, 796);
+    await until('the filmstrip, with a photo selected', /^World trip, Filmstrip.*1 selected/);
+    await press('ArrowRight');
+    await page.waitForTimeout(2500);
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `${kind}-filmstrip.png`) });
     await click(838, 796);
     await until('the map', /^World trip, Map/);
     await page.waitForTimeout(2500);
@@ -183,7 +188,7 @@ try {
     await page.locator('#cover').waitFor({ state: 'visible' });
     await page.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
     await until('the samples', /^World trip, Thumbnails\. 9 items/);
-    await click(400, 250);
+    await click(300, 250);
     await until('as they were', /5 stars, Green/);
   });
   await step('opens a link in a tab of its own', async () => {
@@ -195,14 +200,43 @@ try {
     assert.equal(await tab.evaluate(() => window.opener), null, 'it knows nothing of this page');
     await tab.close();
   });
+  await step('speaks the language of the visitor', async () => {
+    // Letters, or a word, that only this language has. Chinese shares its own with Japanese, but not the kana.
+    const letters = { ja: /[\u3040-\u30ff]/, ko: /[\uac00-\ud7a3]/, zh: /[\u4e00-\u9fff]/, th: /[\u0e01-\u0e5b]/, lo: /[\u0e81-\u0edf]/, de: /Miniaturen/ };
+    await Promise.all(Object.entries(letters).map(async ([locale, wanted]) => {
+      const theirs = await browser.newPage({ locale, viewport: { width: 1360, height: 860 } });
+      await theirs.goto(`${origin}/`);
+      await theirs.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
+      const end = Date.now() + 15_000;
+      let now = '';
+      while (!wanted.test(now) && Date.now() < end) { await theirs.waitForTimeout(100); now = await shown(theirs); }
+      if (process.env.SHOTS) await theirs.screenshot({ path: join(process.env.SHOTS, `${kind}-language-${locale}.png`) });
+      assert.match(now, wanted, locale);
+      // The page around it too, with nothing left in English and nothing too wide.
+      await theirs.locator(`html[lang=${locale}]`).waitFor({ state: 'attached', timeout: 30_000 });
+      await theirs.locator('#more').click();
+      if (process.env.SHOTS) await theirs.screenshot({ path: join(process.env.SHOTS, `${kind}-page-${locale}.png`) });
+      const left = await theirs.evaluate(async () => {
+        const english = new DOMParser().parseFromString(await (await fetch('./')).text(), 'text/html');
+        const texts = root => [...root.querySelectorAll('header *, dialog *')].filter(e => !e.children.length && e.textContent.trim()).map(e => e.textContent.trim());
+        const same = new Set(texts(english));
+        return texts(document).filter(words => same.has(words));
+      });
+      assert.deepEqual(left, [], locale);
+      assert.ok(await theirs.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale);
+      await theirs.close();
+    }));
+  });
   await step('says so if files can not be opened', async () => {
-    const other = await browser.newPage();
+    // Nor does it wait forever for the words of a language: the page stays in English then.
+    const other = await browser.newPage({ locale: 'de' });
+    await other.route('**/words-de.json', () => {});
     await other.goto(`${origin}${NO_WORKER}/`);
     await other.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
     await other.waitForTimeout(6000);
     assert.equal(workersAsked, 3, 'tried a few times and no more');
     await other.setInputFiles('#files', [file('mine.png', png(8, 8))]);
-    await other.locator('#drop', { hasText: 'Added 0 pictures. Not added: mine.png: the part of BridgeCraft that opens files didn\'t start' }).waitFor({ timeout: 5000 });
+    await other.locator('#drop', { hasText: 'Pictures added: 0. Not added: mine.png: the part of BridgeCraft that opens files didn\'t start' }).waitFor({ timeout: 5000 });
     assert.equal(workersAsked, 3);
     await other.close();
   });

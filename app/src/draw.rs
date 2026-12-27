@@ -1,4 +1,5 @@
 //! BridgeCraft's own icons and stars, drawn from shapes rather than a font.
+use crate::lang::{t, tn};
 use crate::theme::color;
 use bridgecraft_core::entry::Kind;
 use eframe::egui::{self, vec2, Color32, Mesh, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui};
@@ -7,7 +8,7 @@ use std::f32::consts::PI;
 #[derive(Clone, Copy, PartialEq)]
 pub enum Icon {
     Back, Forward, Up, Refresh, Down, Folder, NewFolder, Recent, Home, Screen, Page, Download, Film, Sound, Picture,
-    Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick, Map, Fit, Cloud, Streets, Computer, Drive,
+    Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick, Map, Fit, Cloud, Streets, Computer, Drive, Timeline, Filmstrip,
 }
 
 type Line = &'static [(f32, f32)];
@@ -60,6 +61,8 @@ fn lines(icon: Icon) -> &'static [Line] {
         Icon::Computer => &[&[(2.5, 5.0), (14.5, 5.0), (14.5, 14.0), (2.5, 14.0), (2.5, 5.0)], &[(8.5, 14.0), (8.5, 19.0)], &[(5.0, 19.0), (12.0, 19.0)],
             &[(17.5, 4.0), (22.0, 4.0), (22.0, 19.0), (17.5, 19.0), (17.5, 4.0)], &[(19.0, 8.0), (20.5, 8.0)]],
         Icon::Drive => &[&[(6.0, 5.0), (18.0, 5.0), (21.0, 13.0), (21.0, 19.0), (3.0, 19.0), (3.0, 13.0), (6.0, 5.0)], &[(3.0, 13.0), (21.0, 13.0)], &[(16.0, 16.0), (17.5, 16.0)]],
+        Icon::Filmstrip => &[&[(3.0, 4.0), (21.0, 4.0), (21.0, 14.0), (3.0, 14.0), (3.0, 4.0)], &[(3.0, 18.0), (6.5, 18.0), (6.5, 21.0), (3.0, 21.0), (3.0, 18.0)], &[(10.2, 18.0), (13.8, 18.0), (13.8, 21.0), (10.2, 21.0), (10.2, 18.0)], &[(17.5, 18.0), (21.0, 18.0), (21.0, 21.0), (17.5, 21.0), (17.5, 18.0)]],
+        Icon::Timeline => &[&[(5.0, 3.0), (5.0, 21.0)], &[(3.5, 7.0), (6.5, 7.0)], &[(3.5, 16.0), (6.5, 16.0)], &[(10.0, 4.0), (21.0, 4.0), (21.0, 10.0), (10.0, 10.0), (10.0, 4.0)], &[(10.0, 13.0), (18.0, 13.0), (18.0, 19.0), (10.0, 19.0), (10.0, 13.0)]],
         Icon::Quick => &[&[(13.0, 3.0), (5.0, 14.0), (12.0, 14.0), (11.0, 21.0), (19.0, 10.0), (12.0, 10.0), (13.0, 3.0)]],
     }
 }
@@ -112,7 +115,7 @@ pub fn icon_button(ui: &mut Ui, what: Icon, on: bool, name: &str) -> Response {
 
 pub fn star_button(ui: &mut Ui, n: i8, on: bool, color: Color32) -> Response {
     let (r, resp): (Rect, Response) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
-    let name = if n == 1 { "1 star".to_owned() } else { format!("{n} stars") };
+    let name = tn("{n} star", "{n} stars", n.max(0) as usize);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &name));
     star(ui.painter(), r.center(), if resp.hovered() { 9.0 } else { 7.5 }, color, on);
     resp.on_hover_text(name)
@@ -121,7 +124,7 @@ pub fn star_button(ui: &mut Ui, n: i8, on: bool, color: Color32) -> Response {
 /// Clears a rating, or rejects a file that has none.
 pub fn no_star_button(ui: &mut Ui, rating: i8) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
-    let name = match rating { 0 => "Reject", -1 => "Rejected. Click to undo", _ => "Clear the rating" };
+    let name = match rating { 0 => t("Reject"), -1 => t("Rejected. Click to undo"), _ => t("Clear the rating") };
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let color = if rating < 0 { color::REJECTED } else { ui.style().interact(&resp).fg_stroke.color };
     let s = Stroke::new(1.4, color);

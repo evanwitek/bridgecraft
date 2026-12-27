@@ -10,7 +10,7 @@ use std::time::SystemTime;
 use std::io;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Kind { Folder, Image, Raw, Layered, Video, Audio, Document, Project, Other }
+pub enum Kind { Folder, Image, Raw, Layered, Video, Audio, Document, Project, Font, Preset, Other }
 
 pub fn is_raw(ext: &str) -> bool {
     matches!(ext, "dng" | "cr2" | "cr3" | "arw" | "nef" | "raf" | "rw2" | "rwl" | "pef" | "orf" | "srw")
@@ -34,6 +34,8 @@ impl Kind {
             "wav" | "mp3" | "aif" | "aiff" | "flac" | "m4a" | "ogg" | "opus" => Kind::Audio,
             "pdf" | "ai" | "indd" | "txt" | "md" | "docx" => Kind::Document,
             "aep" | "prproj" | "ecproj" | "fcproj" => Kind::Project,
+            "ttf" | "otf" | "ttc" | "otc" | "woff" | "woff2" => Kind::Font,
+            "lcpreset" | "lrtemplate" | "cube" | "abr" | "pat" | "asl" | "grd" | "atn" | "ffx" | "prfpset" | "mogrt" => Kind::Preset,
             _ => Kind::Other,
         }
     }
@@ -68,6 +70,20 @@ pub fn type_name(path: &Path, kind: Kind) -> String {
         "url" => "Web shortcut",
         "exe" | "msi" => "Windows program",
         "zip" => "ZIP archive",
+        "ttf" | "otf" => "Font",
+        "ttc" | "otc" => "Font collection",
+        "woff" | "woff2" => "Web font",
+        "lcpreset" => "LightCraft preset",
+        "lrtemplate" => "Lightroom preset",
+        "cube" => "Color lookup table",
+        "abr" => "Photoshop brushes",
+        "pat" => "Photoshop patterns",
+        "asl" => "Photoshop styles",
+        "grd" => "Photoshop gradients",
+        "atn" => "Photoshop actions",
+        "ffx" => "After Effects preset",
+        "prfpset" => "Premiere Pro preset",
+        "mogrt" => "Motion graphics template",
         _ => "",
     };
     if !name.is_empty() { return name.into() }
@@ -215,7 +231,7 @@ pub fn list_all(dir: &Path, with_hidden: bool) -> io::Result<(Vec<Entry>, Vec<St
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum SortBy { #[default] Name, Size, Modified, Type }
+pub enum SortBy { #[default] Name, Size, Modified, Type, /** The person's own order, which only `arranged` knows. Here it is that of the names. */ Manual }
 
 /// Folders always come first; ties fall back to the name.
 pub fn sort(items: &mut [Entry], by: SortBy, descending: bool) {
@@ -224,12 +240,14 @@ pub fn sort(items: &mut [Entry], by: SortBy, descending: bool) {
         // Drives stay in the order of their letters, also while their names arrive.
         let names = if a.drive.is_some() && b.drive.is_some() { natural(&a.path.to_string_lossy(), &b.path.to_string_lossy()) } else { natural(&a.name, &b.name) };
         let key = match by {
-            SortBy::Name => names,
+            SortBy::Name | SortBy::Manual => names,
             SortBy::Size => a.size.cmp(&b.size),
             SortBy::Modified => a.modified.cmp(&b.modified),
             SortBy::Type => ext_of(&a.path).cmp(&ext_of(&b.path)),
         };
         folders.then(if descending { key.reverse() } else { key }).then(names)
+            // Files of several folders can have one name, and mustn't change places by themselves.
+            .then_with(|| a.path.cmp(&b.path))
     });
 }
 
@@ -279,6 +297,9 @@ mod tests {
         let name = |p: &str| type_name(Path::new(p), Kind::of(Path::new(p)));
         assert_eq!(["a.PNG", "a.jpeg", "a.docx", "a.cr3", "a.xyz", "a"].map(name),
             ["PNG image", "JPEG image", "Word document", "CR3 RAW photo", "XYZ file", "File"]);
+        assert_eq!(["a.TTF", "a.otc", "a.woff2", "a.lcpreset", "a.cube", "a.ffx"].map(name),
+            ["Font", "Font collection", "Web font", "LightCraft preset", "Color lookup table", "After Effects preset"]);
+        assert_eq!((Kind::of(Path::new("a.otf")), Kind::of(Path::new("a.abr"))), (Kind::Font, Kind::Preset));
     }
     #[test]
     fn numbers_sort_by_value() {

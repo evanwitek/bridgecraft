@@ -65,6 +65,10 @@ fn an_assistant_sees_and_steers_the_window() {
     meta::edit(&r.photos.join("b.jpg"), &[Edit::Rating(5)]).unwrap();
     r.b.act(Act::Refresh);
     while r.ask(Request::State).unwrap().0.reading {}
+    let mut endless = Filter::default();
+    endless.text = "x".repeat(900_000);
+    assert!(r.show(Show { filter: Some(endless), view: Some(View::List), ..Default::default() }).is_err(), "it would hold up the window");
+    assert!(r.b.files.filter.is_empty() && r.b.look.view != View::List, "and nothing at all is done");
     let mut filter = Filter::default();
     filter.toggle(Facet::Rating, "5");
     let (s, _) = r.show(Show { filter: Some(filter), select: Some(vec![r.photos.join("b.jpg"), r.photos.join("a.jpg")]), view: Some(View::List), review: Some(true), ..Default::default() }).unwrap();
@@ -305,7 +309,7 @@ fn the_map_stays_private_until_the_person_says_otherwise() {
     assert!(r.ask(Request::Picture).unwrap_err().contains("turned off"));
     // The menu says what Full means before anyone picks it.
     r.s.click_text(&mut r.b, "Window");
-    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == crate::bars::FULL && t.clip.contains_rect(t.at)));
+    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == crate::bars::full() && t.clip.contains_rect(t.at)));
     r.s.click_text(&mut r.b, "Full");
     assert_eq!(read(&config), Locations::Full);
     r.s.press(&mut r.b, egui::KeyboardShortcut::new(Default::default(), egui::Key::Escape));
@@ -507,4 +511,106 @@ fn a_picture_asked_for_under_the_old_choice_is_not_sent() {
     r.b.act(Act::Locations(Locations::Private));
     while !asking.is_finished() { r.step() }
     assert!(asking.join().unwrap().is_err());
+}
+
+#[test]
+fn a_room_with_a_friend_is_out_of_sight() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    assert!(r.ask(Request::State).is_ok());
+    r.b.together.relay = bridgecraft_room::line::Relay::Here(1);
+    r.b.act(Act::StartRoom);
+    for q in [Request::State, Request::Picture] { assert!(r.ask(q).unwrap_err().contains("with a friend")) }
+    r.b.act(Act::LeaveRoom(true));
+    assert!(r.ask(Request::State).is_ok());
+}
+
+/// A picture asked for, taken a frame later: `go` runs between the question and the picture.
+fn picture_while(r: &mut Room, go: impl FnOnce(&mut Room)) -> Reply {
+    let at = r.windows().pop().unwrap();
+    let asking = std::thread::spawn(move || ask(&at, &Request::Picture));
+    let mut calls = vec![];
+    let start = Instant::now();
+    while calls.is_empty() {
+        if asking.is_finished() { return asking.join().unwrap() }
+        assert!(start.elapsed() < WAIT, "no picture was started");
+        r.b.answer_assistants(&r.s.ctx);
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), r.s.size)), ..Default::default() };
+        let mut out = r.s.ctx.run_ui(input, |ui| r.b.frame(ui));
+        out.textures_delta.clear();
+        for c in out.viewport_output.into_values().flat_map(|v| v.commands) { if let egui::ViewportCommand::Screenshot(call) = c { calls.push(call) } }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    go(r);
+    r.s.rest(&mut r.b);
+    for c in calls { c.complete(std::sync::Arc::new(egui::ColorImage::filled([136, 86], egui::Color32::GRAY))) }
+    while !asking.is_finished() { r.step(); std::thread::sleep(Duration::from_millis(2)) }
+    asking.join().unwrap()
+}
+
+/// What was asked for was the view before.
+#[test]
+fn a_picture_is_never_of_the_next_view() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    let got = picture_while(&mut r, |r| r.b.act(Act::View(View::Details)));
+    assert!(got.unwrap_err().contains("moved on"));
+}
+
+/// Such as "Check before sharing", which says what photos tell about the person.
+#[test]
+fn what_opens_after_a_picture_was_asked_for_is_not_in_it() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.act(Act::Pick(1));
+    assert!(picture_while(&mut r, |_| {}).is_ok());
+    for d in [Dialog::Sharing, Dialog::Colors, Dialog::MoveFiles, Dialog::AddApp, Dialog::Rename] {
+        let got = picture_while(&mut r, |r| r.b.act(Act::Ask(d)));
+        assert!(r.b.forms.dialog == d && got.unwrap_err().contains("moved on"), "{d:?}");
+        r.b.act(Act::Ask(Dialog::None));
+        r.s.rest(&mut r.b);
+    }
+}
+
+/// Such as that a hidden folder was put in the trash.
+#[test]
+fn what_the_last_action_said_is_not_in_a_picture() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.message = "Moved .secret-clients to the Trash".into();
+    let shows = |r: &mut Room| r.s.rest(&mut r.b).iter().any(|t| t.text.contains(".secret-clients"));
+    assert!(shows(&mut r));
+    let posing = r.b.remote.pose();
+    assert!(!shows(&mut r));
+    drop(posing);
+    assert!(shows(&mut r));
+    // The same in full-size review, which has a line of its own.
+    r.b.act(Act::Pick(1));
+    r.b.act(Act::Review(true));
+    r.b.message = "Moved .secret-clients to the Trash".into();
+    assert!(shows(&mut r));
+    let _posing = r.b.remote.pose();
+    assert!(!shows(&mut r));
+}
+
+#[test]
+fn a_window_that_was_closed_to_the_tray_answers_nothing() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.tray.hidden = true;
+    for q in [Request::State, Request::Picture] { assert!(r.ask(q).unwrap_err().contains("closed")) }
+    r.b.tray.hidden = false;
+    assert!(r.ask(Request::State).is_ok());
+}
+
+/// The filmstrip starts with a photo for the person only. When an assistant opens it, nothing is
+/// selected by itself, or it could tell whether a hidden file was.
+#[test]
+fn an_assistant_opens_the_filmstrip_without_selecting() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    let (s, _) = r.show(Show { view: Some(View::Filmstrip), ..Default::default() }).unwrap();
+    assert_eq!((s.view, s.selected, r.b.files.selected.len()), (View::Filmstrip, vec![], 0));
+    r.b.act(Act::View(View::Filmstrip));
+    assert_eq!(r.ask(Request::State).unwrap().0.selected, [r.photos.join("a.jpg")]);
 }

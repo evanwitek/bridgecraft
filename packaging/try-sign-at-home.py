@@ -270,6 +270,11 @@ def a_key(d):
     print("ok: only the kept script makes a key, and puts its public half in the project")
 
 
+# Ways to start a program, open a page or go online. `process::id` and `exit` do none of that.
+REACHES_OUT = re.compile(r"\bprocess\s*::(?!id\b|exit\b)|\bprocess\s*(?:,|\}|as\b)|NSWorkspace|ShellExecute|CreateProcess|WinExec|libc::system|\bexec[lv]\w*\(|posix_spawn|open_url|OpenUrl|hyperlink"
+                         r"|ureq|rustls|\bTcp\w+|\bUdp\w+|Unix\w*(?:Stream|Listener|Socket)|std::net|\bnet::|to_socket_addrs|\bextern\s+\"|link_name|libloading|asm!|#\[path")
+
+
 def all_is_shown():
     """The list of what decides how a release is built and updated has every file that the updater uses."""
     listed = ast.literal_eval(re.search(r"^SENSITIVE = (\[.*?\])", (release.ROOT / "packaging/sign-at-home.py").read_text("utf-8"), re.M | re.S)[1])
@@ -279,13 +284,42 @@ def all_is_shown():
         for file in (f for pattern in files for f in (release.ROOT / part / "src").glob(pattern)):
             for of, names in re.findall(r"\b(crate|bridgecraft_core)::(\w+|\{[^}]*\})", file.read_text("utf-8")):
                 used |= {f"{part if of == 'crate' else 'core'}/src/{n}.rs" for n in re.findall(r"\w+", names)}
+    # And everything that starts programs or goes online, in whatever file it is.
+    # All of a file is looked at, its tests too. It is for noticing, and doesn't replace reading a pull request.
+    for sample in ("use std::process::{self, Command as C};", "std::process\n    ::Command", "use std::{fs, process};", "ctx.open_url(x)", "OpenUrl::new_tab(x)", "ui.hyperlink_to(a, b)", "TcpListener::bind(x)",
+                   "UnixStream::connect(x)", "libc::system(x)", "CreateProcessW(x)", 'extern "C" {', "libc::execvp(x)", "ureq::get(x)", "use std::net as n;"):
+        if not REACHES_OUT.search(sample): sys.exit(f"not so: {sample} is noticed")
+    for file in (f for part in ("app", "core", "mcp", "room") for f in (release.ROOT / part / "src").rglob("*.rs")):
+        name = file.relative_to(release.ROOT).as_posix()
+        if "/tests" not in name and REACHES_OUT.search(file.read_text("utf-8")): used.add(name)
     missing = {f for f in used if (release.ROOT / f).exists()} - shown
-    if missing or "core/src/fsutil.rs" not in used: sys.exit(f"not so: SENSITIVE in sign-at-home.py has what the updater uses. Missing: {', '.join(sorted(missing))}")
-    print("ok: the changes to look at include every file that the updater uses")
+    if missing or "core/src/fsutil.rs" not in used or "app/contributors.rs" not in shown: sys.exit(f"not so: SENSITIVE in sign-at-home.py has what the updater uses, and what starts programs or goes online. Missing: {', '.join(sorted(missing))}")
+    print("ok: the changes to look at include every file that the updater uses, and all that starts programs or goes online")
+
+
+def only_plain_steps():
+    """However a step is written, release.py either checks its action or refuses the workflow."""
+    root, real = release.ROOT, (release.ROOT / ".github/workflows/release.yml").read_text("utf-8")
+    release.workflow()
+    try:
+        with tempfile.TemporaryDirectory() as work:
+            release.ROOT = pathlib.Path(work)
+            file = release.ROOT / ".github/workflows/release.yml"
+            file.parent.mkdir(parents=True)
+            for bad in ("- uses: evil/action@main", "- { uses: evil/action@main }", "- { name: x, 'uses': actions/cache@v4 }", '- "uses": evil/action@main', "- uses: >-\n          evil/action@main",
+                        "- run: echo ${{ secrets.UPDATE_KEY }}", "- run: echo ${{ secrets['UPDATE_KEY'] }}", "- run: echo ${{ toJSON(secrets) }}", "- run: echo ${{ secrets.update_key }}", "- run: echo ${{ SECRETS.UPDATE_KEY }}", "  secrets: inherit",
+                        r'- "\x75ses": evil/action@main', r'- "u\u0073es": evil/action@main', "- ? uses\n        : evil/action@main", "- run: echo ${{ secrets[matrix.x] }}"):
+                file.write_text(f"{real}\n      {bad}\n", "utf-8")
+                try: release.workflow()
+                except SystemExit: continue
+                sys.exit(f"not so: release.py refuses {bad}")
+    finally: release.ROOT = root
+    print("ok: every action in the release workflow is checked, however it is written")
 
 
 def main():
     all_is_shown()
+    only_plain_steps()
     with tempfile.TemporaryDirectory() as work:
         work = pathlib.Path(work).resolve()
         keys = work / "keys"

@@ -2,6 +2,101 @@
 
 What changes for people who use BridgeCraft, newest first.
 
+## 0.2.0
+
+- Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same
+  photos and chat. Your friend sees small copies, never the files. [How it works](docs/TOGETHER.md)
+- PDFs show their first page among the thumbnails and in the preview, on Mac and on Linux. On Windows they do if a PDF app there offers it. Linux needs `pdftoppm`, which most desktops have. Thanks to u/Pendulla on Reddit
+- Windows: BridgeCraft can stay in the tray when you close it, and start there when you log in. Both are off until you turn them on, under Window. Thanks to u/Recent-Simple-5991 on Reddit
+- Tools > "Shared color settings…", on Mac and Windows: the same Adobe color settings and profiles on every computer of a studio. Point each one to a shared folder once. BridgeCraft says when something differs, copies it when you click, and can put the old files back
+- BridgeCraft speaks 16 languages: English, Chinese, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Lao, Polish, Portuguese, Spanish, Thai,
+  Turkish and Vietnamese. It starts in your computer's, and Window > Language changes it. No native speakers have checked the translations yet, so corrections are very welcome:
+  each language is one plain text file in `app/lang`. Messages of the system itself, and what a camera or an app wrote into a photo, stay as they are
+- Fonts show their own letters, among the thumbnails and in the preview, without installing them. Presets, brushes and color lookup tables say what they are, so you can filter by them, and "Open in" knows FontCraft. Thanks to u/Recent-Simple-5991 on Reddit
+- Photos in Adobe RGB, Display P3 and other color spaces show in their right colors, in the thumbnails, the preview and full-size review. Before, they could look dull. Thanks to u/MogensenJ on Reddit
+- Linux: PSD and PSB files show their picture, among the thumbnails and in the preview. On Mac and Windows they show sooner, and very large ones work too. Thanks to u/Pendulla on Reddit
+- Help > About says which graphics card draws the window. On Windows and Linux, `--gpu=dedicated` and `--gpu=integrated` ask for one of two. Thanks to u/Recent-Simple-5991 on Reddit
+- View > "Show files of subfolders" shows the files of all folders inside the open one in one view, each with its folder. Thanks to u/Pendulla on Reddit
+- "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit
+- Linux: "Open in" finds Craft apps that are installed as Flatpaks. Thanks to u/Pendulla on Reddit
+- Linux: drives mounted in /var/mnt are listed, as on Bazzite. Thanks to u/Pendulla on Reddit
+- Tools > "Check before sharing…" says what photos tell besides the picture, such as where they were taken and the camera's serial number, and saves clean copies of JPEG and PNG files. The picture stays exactly the same
+- Move photos to another folder: drag them onto it in the sidebar, or File > "Move or copy to folder…". Their tags go along, nothing is replaced, and a move can be undone. Hold Alt or Option to copy. To another disk they are always copied
+- Move a folder to the Trash or Recycle Bin right in the folder tree: right-click it, or press the usual key when it has the keyboard
+- Drag a folder from the Finder or File Explorer onto the window to open it. Dropped photos open their folder and are selected in it. On Linux this doesn't work under Wayland yet
+- BridgeCraft opens where you left off: in the last folder, with the same window and thumbnail size. Thumbnails start out smaller
+- Run a Photoshop action on the selected files: make a droplet of it in Photoshop, add it with Tools > Add to or take out of "Open in", and give it your photos
+- Drag photos into your own order, or move them with Alt and the left and right arrows. It is saved in the folder the way Adobe Bridge does, and batch rename numbers files in that order
+- RAW photos show much sooner: BridgeCraft uses the picture that the camera put in the file, and keeps finished thumbnails for the next time. Tools > "Clear saved thumbnails" removes them
+- Rotate photos with [ and ], or from the Edit menu. The pixels stay as they are, and RAW files are never written to
+- Full-size review zooms: click for 100% and again for all of it, or use the wheel, a pinch, Cmd or Ctrl with + and -, or Z. Drag to move around
+- View > Filmstrip shows one photo large, with all of them in a row below it. Swipe the photo with the mouse or go on with the arrow keys, click it to zoom in, and set stars with the number keys.
+  Drag the row sideways to slide it, or a photo up out of it to move it to a folder. Full-size review can be swiped too
+- View > Timeline shows photos and videos by the day they were taken, with the years beside them to jump to
+- Tools > "Find duplicates…" shows exact copies side by side, in a folder and those inside it. You choose
+  which to keep, and the others go to the Trash or Recycle Bin
+- Filter by color mode: RGB, CMYK, Grayscale and others. Assistants can filter on it too
+- Rename has buttons that add a number or the current name
+- Mac: "Open in" FilmCraft opens it with your files
+- Windows: the list of installed apps shows BridgeCraft's version
+- Linux: AppImage managers can find new versions, and fetch only what changed. They trust GitHub, and don't check our own signature
+- Windows: an assistant's change to a photo could fail if BridgeCraft was saving the same photo at that moment
+
+### Not tried by hand yet
+
+Automatic tests cover these, but nobody has used them on a real computer yet: the tray and dragging photos on Windows,
+dragging photos on Linux, a review room between two different networks, Photoshop droplets, and shared color settings with Adobe's
+own apps. If one of them doesn't work for you, please [tell us](https://github.com/jasonsutter87/bridgecraft/issues)
+
+### Security review
+
+Before this release we attacked BridgeCraft ourselves, and fixed what turned up. We know of nobody
+who was harmed by any of it.
+
+In 0.1.0:
+
+- An assistant that asked for a picture of the window could get one with a dialog in it that you opened a moment
+  later, such as Rename. Now it gets no picture then
+- A tiny JPEG could claim to be huge, and use a lot of memory and time in a folder you only looked at
+- Mac: BridgeCraft also asks before it opens files that connect to another computer or open a disk, such as
+  `.vncloc`, `.rdp` and `.dmg`
+- After a crash in the middle of saving, a hidden copy of a photo could stay in its folder and go along when you
+  shared that. BridgeCraft now removes such copies after a day
+- A folder that you or the system need could be moved to the Trash when it was selected among the files, after the usual question.
+  Now it stays, as in the folder tree
+- Tiny RAW, BMP, GIF and PNG files could claim to be huge, as JPEGs could
+- An assistant could hold up the window for minutes by asking for a filter with an enormous text
+- Photos made with hundreds of thousands of keywords could hold up the window. The filter knows the first 5,000 of a photo now
+- Mac: if another user of the computer began an update and didn't finish it, BridgeCraft now says that
+
+In what is new here, before anyone had it:
+
+- Closing BridgeCraft or updating it could cut off files that were still being moved. An update waits now, and closing says so first
+- A photo that arrived while another of the same name was being moved could lose its tags
+- "Put the old ones back" for shared color settings only knew the last time, and couldn't be tried again. Now each time can be taken back
+- A link in a shared color folder could copy a private file of yours next to Adobe's settings. Links are left alone now
+- An assistant's picture of the window could show the name of a hidden file in the line at the bottom
+- A photo with a damaged color profile could stop "Check before sharing", and a font or PSD made for it could take many seconds or a lot of memory
+- Clean copies kept the photo's color profile whole, and that can name a person or a computer. They get a new one
+  with the same colors now, and more places where something could hide are found and left out
+- A folder that you or the system need could be moved to the Trash through a link to it. The main folders of cloud services are safe
+  from that too
+- In a review room, a dishonest friend could freeze the room, and the relay could show you an old visit again.
+  And if your app closed, you couldn't get back in at once
+- The hidden file with your own order named photos that were gone, and when they were made
+- Moving a photo could leave its tags behind if they are in a linked file, or if the computer stopped halfway
+- Small pictures of a photo stayed on your computer after it went to the Trash
+- Small files could use a lot of memory in "Check before sharing" and when rotating
+- In a review room, a dishonest friend could fill your computer's memory with small pictures that weren't small
+  or with chat that never ends
+- "Find duplicates" could take files out of another app's library if you opened a folder inside it. And it took very long with
+  thousands of copies in one folder, or many files that begin alike
+- If one drive can be reached in two ways, a photo could count as its own duplicate. Now it is never moved to the Trash for that
+- The filmstrip kept the last photo you zoomed into in memory
+- Dropping tens of thousands of photos onto the window could freeze it
+- A folder's hidden file with its order could be made so that it took minutes to read,
+  or that moving a photo from there held up the window
+
 ## 0.1.0
 
 The first public release.
