@@ -136,27 +136,26 @@ fn compress(state: &mut [u32; 8], block: &[u8]) {
     for (sum, value) in state.iter_mut().zip([a, b, c, d, e, f, g, h]) { *sum = sum.wrapping_add(value); }
 }
 
-/// Rounds a 768-number direction to i8: `round(x * 127)`, clamped to -127..=127.
-/// `round` takes halves away from zero (`0.5` → 64, `-0.5` → -64), the same on
-/// every system. A stored vector is the direction divided by 127, so each
-/// number is off by at most half a step (about 1/254) and a cosine on unit
-/// vectors moves by far less than the floors used for matching. `None` for
-/// another length or a number that is not finite.
+/// Rounds a 768-number direction to i8. The vector is first divided by its
+/// largest absolute number (if that is not zero), so whatever scale the model
+/// gave the vector, its largest number takes the whole scale. Each number is
+/// then rounded to the nearest step of `round((x / max) * 127)`, clamped to
+/// -127..=127. `round` takes halves away from zero (`0.5` becomes 64, `-0.5`
+/// becomes -64), the same on every system. Each stored number is therefore off
+/// by at most half a step of the scaled direction (about 0.004 on a typical
+/// unit vector, where the largest number is around 0.13), and cosine does not
+/// mind the scaling because it divides by the lengths anyway. A vector of all
+/// zeros stays all zeros. `None` for another length or a number that is not
+/// finite.
 pub fn quantize(vector: &[f32]) -> Option<[i8; DIMS]> {
-    if vector.len() != DIMS { return None }
+    if vector.len() != DIMS || vector.iter().any(|x| !x.is_finite()) { return None }
+    let largest = vector.iter().fold(0.0f32, |most, x| most.max(x.abs()));
     let mut out = [0i8; DIMS];
+    if largest <= 0.0 { return Some(out) }
     for (slot, &x) in out.iter_mut().zip(vector) {
-        if !x.is_finite() { return None }
-        *slot = (x * 127.0).round().clamp(-127.0, 127.0) as i8;
+        *slot = (x / largest * 127.0).round().clamp(-127.0, 127.0) as i8;
     }
     Some(out)
-}
-
-/// The other way: `q / 127`, into the sign of the original direction again.
-pub fn dequantize(vector: &[i8; DIMS]) -> [f32; DIMS] {
-    let mut out = [0f32; DIMS];
-    for (slot, &q) in out.iter_mut().zip(vector) { *slot = f32::from(q) / 127.0 }
-    out
 }
 
 /// Cosine similarity of two saved directions. The sums are exact 64-bit
@@ -222,7 +221,8 @@ fn put_duration(bytes: &mut Vec<u8>, span: Duration) {
 pub fn photo_key_of(path: &Path) -> io::Result<[u8; 32]> {
     let photo = fs::metadata(path)?;
     let modified = photo.modified().ok();
-    let sidecar_modified = fs::metadata(meta::sidecar(path)).ok().and_then(|sidecar| sidecar.modified().ok());
+    let sidecar_path = meta::sidecar(path);
+    let sidecar_modified = fs::metadata(&sidecar_path).ok().and_then(|sidecar| sidecar.modified().ok());
     Ok(photo_key(path, photo.len(), modified, sidecar_modified))
 }
 
@@ -238,6 +238,15 @@ pub fn folder_hash(folder: &Path) -> u64 {
 /// the shard number in at least four digits, then `.bin`
 /// (`a1b2c3d4e5f60718-0000.bin`). Nothing about a photo is in it.
 pub fn shard_name(folder: &Path, index: u32) -> String { format!("{:016x}-{index:04}.bin", folder_hash(folder)) }
+
+/// Whether a file name has the shape of a shard name: 16 hex digits, a dash,
+/// at least four digits, then `.bin`.
+fn is_shard_name(name: &str) -> bool {
+    let Some((head, rest)) = name.split_once('-') else { return false };
+    if head.len() != 16 || !head.bytes().all(|b| b.is_ascii_hexdigit()) { return false }
+    let Some(digits) = rest.strip_suffix(".bin") else { return false };
+    digits.len() >= 4 && digits.bytes().all(|b| b.is_ascii_digit())
+}
 
 /// The shard number in a file name, if the name is a shard of the folder with
 /// this 16-digit hash.
@@ -307,10 +316,14 @@ impl Store {
     /// folder's shards. A shard from another model, a damaged one, one larger
     /// than any real shard, or one that cannot be read is skipped and counted
     /// in `ignored`; none of them is ever trusted, and the caller makes those
-    /// photos again (in new shards). A missing index folder, or one with no
-    /// shards for this folder, is empty rather than an error. At most
-    /// [`MOST_PHOTOS`] entries are taken from one shard and no shard larger
-    /// than [`MOST_BYTES`] is read, so nothing on disk can ask for much memory.
+    /// photos again (in new shards). A shard refused because its header names
+    /// another model is removed for this folder as well (best effort), so old
+    /// models' shards do not stay for ever; damaged shards are left on disk
+    /// (they may be a torn write, and their bytes are not trusted to tell why).
+    /// A missing index folder, or one with no shards for this folder, is empty
+    /// rather than an error. At most [`MOST_PHOTOS`] entries are taken from one
+    /// shard and no shard larger than [`MOST_BYTES`] is read, so nothing on disk
+    /// can ask for much memory.
     pub fn read_folder(&self, folder: &Path) -> io::Result<Found> {
         let mut kept: BTreeMap<[u8; 32], [i8; DIMS]> = BTreeMap::new();
         let mut ignored = 0usize;
@@ -322,7 +335,8 @@ impl Store {
             match parse_shard(&bytes, &self.model) {
                 // A key met in a later shard wins: the newer shard was written last.
                 Ok(entries) => for entry in entries { kept.insert(entry.key, entry.vector); },
-                Err(_) => ignored += 1,
+                Err(Refused::OtherModel) => { ignored += 1; let _ = fs::remove_file(&path); }
+                Err(Refused::Damaged) => ignored += 1,
             }
         }
         Ok(Found { entries: kept.into_iter().map(|(key, vector)| Entry { key, vector }).collect(), ignored })
@@ -332,11 +346,14 @@ impl Store {
     /// most [`MOST_PHOTOS`], and each shard is written to a new file after the
     /// highest one this folder already has. No existing shard is ever changed
     /// or rewritten, so a new photo never touches old vectors, and a shard
-    /// that is on disk stays exactly as it was written. Each file is written
-    /// with `fsutil::replace_private` (a private temporary beside it, then one
-    /// atomic move), like `kept.rs` does for thumbnails. Returns the paths
-    /// written; nothing is written for no entries. One writer at a time is
-    /// assumed, as for the rest of BridgeCraft's own files.
+    /// that is on disk stays exactly as it was written. A shard is never put
+    /// in place of one that is there either: two windows on one folder may
+    /// both pick the same number, and the one that arrives second finds the
+    /// name taken and takes the next number (`write_shard`, with
+    /// `fsutil::save_new_private` and `rename_new`). Each file is written to a
+    /// private temporary beside it, synced, and moved without replacing;
+    /// nothing about another window's shard is lost. Returns the paths written;
+    /// nothing is written for no entries.
     pub fn append(&self, folder: &Path, entries: &[Entry]) -> io::Result<Vec<PathBuf>> {
         if entries.is_empty() { return Ok(Vec::new()) }
         library::make_home(&self.dir.join("shard")).map_err(io::Error::other)?;
@@ -346,12 +363,47 @@ impl Store {
         };
         let mut written = Vec::with_capacity(entries.len().div_ceil(MOST_PHOTOS));
         for chunk in entries.chunks(MOST_PHOTOS) {
-            let path = self.dir.join(shard_name(folder, next));
-            fsutil::replace_private(&path, &encode_shard(chunk, &self.model))?;
+            let (path, used) = self.write_shard(folder, &encode_shard(chunk, &self.model), next)?;
             written.push(path);
-            next = next.checked_add(1).ok_or_else(|| io::Error::other("too many shards for one folder"))?;
+            next = used.checked_add(1).ok_or_else(|| io::Error::other("too many shards for one folder"))?;
         }
         Ok(written)
+    }
+
+    /// Removes every shard in the store's folder — files named like shards
+    /// (16 hex digits, a dash, at least four digits, `.bin`), for any source
+    /// folder and any model — and nothing else. Returns the bytes freed, like
+    /// `Kept::clear`: a missing folder, a name that is a folder, or a shard that
+    /// cannot be removed counts for nothing and the rest still goes.
+    pub fn clear(&self) -> u64 {
+        let mut freed = 0u64;
+        for item in fs::read_dir(&self.dir).into_iter().flatten().flatten() {
+            let name = item.file_name();
+            let Some(name) = name.to_str() else { continue };
+            if !is_shard_name(name) { continue }
+            let path = item.path();
+            let size = fs::metadata(&path).map_or(0, |about| about.len());
+            if fs::remove_file(&path).is_ok() { freed += size; }
+        }
+        freed
+    }
+
+    /// Writes one new shard for `folder`, starting at `index` and taking the
+    /// first number that is free: a name already taken (`AlreadyExists`, from
+    /// another window or anything else) is skipped, never replaced. Bounded by
+    /// the shard number itself (a `u32` that cannot go further is an error).
+    /// The temporary file is removed by `fsutil::save_new_private` on failure.
+    fn write_shard(&self, folder: &Path, bytes: &[u8], mut index: u32) -> io::Result<(PathBuf, u32)> {
+        loop {
+            let path = self.dir.join(shard_name(folder, index));
+            match fsutil::save_new_private(&path, bytes) {
+                Ok(()) => return Ok((path, index)),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                    index = index.checked_add(1).ok_or_else(|| io::Error::other("too many shards for one folder"))?;
+                }
+                Err(error) => return Err(error),
+            }
+        }
     }
 
     /// This folder's shard files in `dir`, in shard order.
@@ -425,49 +477,69 @@ mod tests {
         file.set_modified(UNIX_EPOCH + Duration::from_secs(secs)).unwrap();
     }
 
+    fn hex(bytes: &[u8]) -> String { bytes.iter().map(|byte| format!("{byte:02x}")).collect() }
+
     #[test]
     fn sha256_matches_the_published_vectors() {
-        assert_eq!(crate::embeddings::sha256(b""), [0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14, 0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9, 0x24, 0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c, 0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52, 0xb8, 0x55]);
-        let mut abc = [0u8; 32];
-        abc.copy_from_slice(&[
-            0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23,
-            0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad,
-        ]);
-        assert_eq!(sha256(b"abc"), abc);
+        // Empty, short, and the two lengths around the last-block boundary: 56 bytes (the padding spills
+        // into a second block) and exactly 64 (no extra block at all).
+        let fifty_six = b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+        let sixty_four = b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmno";
+        assert_eq!((fifty_six.len(), sixty_four.len()), (56, 64));
+        for (input, expected) in [
+            (&b""[..], "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+            (&b"abc"[..], "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+            (&fifty_six[..], "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"),
+            (&sixty_four[..], "2ff100b36c386c65a1afc462ad53e25479bec9498ed00aa5a04de584bc25301b"),
+        ] {
+            assert_eq!(hex(&sha256(input)), expected, "SHA-256 of {} bytes", input.len());
+        }
     }
 
     #[test]
     fn quantization_rounds_clamps_and_refuses_nonsense() {
+        // The largest number (in size) takes the whole scale, whatever the vector's size.
         let mut vector = vec![0.0f32; DIMS];
-        vector[0] = 1.0;
-        vector[1] = -1.0;
-        vector[2] = 0.5;
-        vector[3] = 2.0;
-        vector[4] = -2.0;
-        vector[5] = 0.25;
+        vector[0] = 2.0;
+        vector[1] = -2.0;
+        vector[2] = 1.0;
+        vector[3] = -0.5;
+        vector[4] = 0.25;
+        vector[5] = 0.0;
         let q = quantize(&vector).expect("a 768-number direction quantizes");
-        assert_eq!((q[0], q[1], q[2], q[3], q[4], q[5]), (127, -127, 64, 127, -127, 32), "round half away from zero, clamped to i8 range");
-        assert_eq!(quantize(&[0.0; 5]), None, "another length is refused");
+        assert_eq!((q[0], q[1], q[2], q[3], q[4], q[5]), (127, -127, 64, -32, 16, 0), "x / max * 127, round half away from zero");
+        // A vector of tiny numbers gives exactly the same steps: 0.036-sized numbers keep their full resolution.
+        let small: Vec<f32> = vector.iter().map(|x| x * 0.018).collect();
+        assert_eq!(quantize(&small).unwrap(), q, "scaling a vector must not change its stored steps");
+        // All zeros stay all zeros; a huge vector is scaled the same way.
+        assert_eq!(quantize(&[0.0; DIMS]).unwrap(), [0i8; DIMS]);
+        let mut huge = vec![0.0f32; DIMS];
+        huge[7] = -1.0e30;
+        huge[8] = 5.0e29;
+        let q = quantize(&huge).unwrap();
+        assert_eq!((q[7], q[8]), (-127, 64));
+        // Wrong length and non-finite numbers are refused.
+        assert_eq!(quantize(&[0.0; 5]), None);
         let mut bad = vec![0.0f32; DIMS];
         bad[10] = f32::NAN;
         assert_eq!(quantize(&bad), None, "a direction must be finite");
         bad[10] = f32::INFINITY;
         assert_eq!(quantize(&bad), None);
-        let back = dequantize(&q);
-        assert!((back[0] - 1.0).abs() < 1e-6 && (back[2] - 64.0 / 127.0).abs() < 1e-6);
     }
 
     #[test]
     fn a_quantized_direction_is_off_by_at_most_half_a_step_and_keeps_its_ranking() {
         let mut rng = Rng(42);
-        // Every number comes back within half a 1/127 step.
+        // Each number is rounded to the nearest step after scaling by the largest, so it is off by at most half a step.
+        // Typical model numbers are small (around 0.036); scaling them down must not cost steps.
         for _ in 0..8 {
-            let direction = rng.unit();
-            let back = dequantize(&quantize(&direction).unwrap());
-            let worst = direction.iter().zip(&back).map(|(x, y)| (x - y).abs()).fold(0.0f32, f32::max);
-            assert!(worst <= 0.5 / 127.0 + 1e-6, "a number moved by {worst}");
+            let direction: Vec<f32> = rng.unit().iter().map(|x| x * 0.036).collect();
+            let largest = direction.iter().fold(0.0f32, |most, x| most.max(x.abs()));
+            let q = quantize(&direction).unwrap();
+            let worst = direction.iter().zip(&q).map(|(x, &q)| (q as f32 - x / largest * 127.0).abs()).fold(0.0f32, f32::max);
+            assert!(worst <= 0.5 + 1e-3, "a stored number was off by {worst} steps");
         }
-        // Cosine is barely moved: 300 random pairs stay within 0.02 of the exact value.
+        // Cosine is barely moved: far below the floors used for matching.
         let mut worst = 0.0f32;
         for _ in 0..300 {
             let (a, b) = (rng.unit(), rng.unit());
@@ -475,7 +547,7 @@ mod tests {
             let stored = cosine(&quantize(&a).unwrap(), &quantize(&b).unwrap());
             worst = worst.max((exact - stored).abs());
         }
-        assert!(worst < 0.02, "a cosine moved by {worst}");
+        assert!(worst < 0.01, "a cosine moved by {worst}");
         // A clear ranking stays the same after storing as i8.
         let query = rng.unit();
         let stored_query = quantize(&query).unwrap();
@@ -665,31 +737,56 @@ mod tests {
     }
 
     #[test]
-    fn another_models_shards_are_ignored_and_made_again_in_a_new_shard() {
+    fn another_models_shards_are_removed_when_their_folder_is_read_and_made_again() {
         let dir = tempfile::tempdir().unwrap();
         let folder = Path::new("/photos/a");
         let (old, new) = ([1u8; 32], [2u8; 32]);
         let first = Store::new(dir.path(), old);
         let entries: Vec<Entry> = [1u32, 2].map(|n| Entry { key: key32(n), vector: vector_of(n as f32) }).to_vec();
         let p0 = first.append(folder, &entries).unwrap()[0].clone();
-        let before = std_fs::read(&p0).unwrap();
 
-        // Another model's store ignores the shard (counted, nothing trusted).
+        // Another model's store does not trust the old-model shard: it is counted and removed for this folder.
         let second = Store::new(dir.path(), new);
         let ignored = second.read_folder(folder).unwrap();
         assert_eq!((ignored.len(), ignored.ignored), (0, 1));
-        // Making them again writes a fresh shard after the old one; the old file is untouched.
+        assert!(!p0.exists(), "a shard of another model is removed when its folder is read");
+        // Making the photos again writes a fresh shard (number 0 is free again) with the new model's number.
         let fresh = Entry { key: key32(2), vector: vector_of(9.0) };
         let p1 = second.append(folder, std::slice::from_ref(&fresh)).unwrap()[0].clone();
-        assert_eq!(p1, dir.path().join(shard_name(folder, 1)));
-        assert_eq!(std_fs::read(&p0).unwrap(), before, "the old model's shard was not changed");
+        assert_eq!(p1, dir.path().join(shard_name(folder, 0)));
+        assert_eq!(std_fs::read(&p1).unwrap().len(), HEADER + ENTRY + CHECKSUM);
         let made = second.read_folder(folder).unwrap();
-        assert_eq!((made.entries, made.ignored), (vec![fresh.clone()], 1));
-        // The old model still reads its own shard and ignores the new one.
-        let old_again = first.read_folder(folder).unwrap();
-        let mut expected = entries.clone();
-        expected.sort_by_key(|entry| entry.key);
-        assert_eq!((old_again.entries, old_again.ignored), (expected, 1));
+        assert_eq!((made.entries, made.ignored), (vec![fresh.clone()], 0));
+        // Read with the old model, the new shard is the stranger: ignored and removed as well.
+        let stale = first.read_folder(folder).unwrap();
+        assert_eq!((stale.len(), stale.ignored), (0, 1));
+        assert!(!p1.exists());
+    }
+
+    #[test]
+    fn clear_removes_only_files_named_like_shards_and_nothing_else() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path(), [13u8; 32]);
+        let (a, b) = (Path::new("/photos/a"), Path::new("/photos/b"));
+        let entry = |n: u32| Entry { key: key32(n), vector: vector_of(n as f32) };
+        let pa = store.append(a, &[entry(1)]).unwrap()[0].clone();
+        let pb = store.append(b, &[entry(2)]).unwrap()[0].clone();
+        // A shard of another model in the same folder is cleared too.
+        let other = Store::new(dir.path(), [14u8; 32]);
+        let pc = other.append(a, &[entry(3)]).unwrap()[0].clone();
+        // Things that are not shard names must survive.
+        let keep = ["notes.txt", "abcdef0123456789-0000.bin.tmp", "abcdef0123456789-12.bin", "short-0000.bin", "zzzzzzzzzzzzzzzz-0000.bin", ".bridgecraft-1-2.tmp"];
+        for name in keep { std_fs::write(dir.path().join(name), b"keep me").unwrap(); }
+        // A folder named like a shard is left alone too.
+        std_fs::create_dir(dir.path().join("abcdef0123456789-0001.bin")).unwrap();
+        let sizes: u64 = [&pa, &pb, &pc].iter().map(|path| std_fs::metadata(path).unwrap().len()).sum();
+        let freed = store.clear();
+        assert_eq!(freed, sizes, "clearing reports the bytes of the shards removed");
+        assert!(!pa.exists() && !pb.exists() && !pc.exists());
+        for name in keep { assert!(dir.path().join(name).exists(), "{name} was removed by clear"); }
+        assert!(dir.path().join("abcdef0123456789-0001.bin").is_dir(), "a folder named like a shard is not a shard");
+        assert_eq!(store.clear(), 0, "nothing left to clear");
+        assert!(store.read_folder(a).unwrap().is_empty());
     }
 
     #[test]
@@ -752,5 +849,47 @@ mod tests {
         // A new photo is still saved to a fresh index after the bad ones.
         let next = store.append(folder, &[Entry { key: key32(2), vector: vector_of(2.0) }]).unwrap();
         assert_eq!(next, vec![dir.path().join(shard_name(folder, 5))]);
+        // Damaged shards (and a folder that merely has a shard's name) stay on disk; only another model's is removed.
+        assert!(dir.path().join(shard_name(folder, 1)).exists() && dir.path().join(shard_name(folder, 2)).exists());
+        assert!(dir.path().join(shard_name(folder, 3)).exists() && dir.path().join(shard_name(folder, 4)).is_dir());
+    }
+
+    #[test]
+    fn two_windows_taking_the_same_next_number_never_overwrite_each_others_shard() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path(), [11u8; 32]);
+        let folder = Path::new("/photos/shared");
+        // Another window has just taken number 0 while this one was still working it out.
+        let taken = dir.path().join(shard_name(folder, 0));
+        let theirs = b"another window's shard".to_vec();
+        std_fs::write(&taken, &theirs).unwrap();
+        let entry = Entry { key: key32(1), vector: vector_of(1.0) };
+        // Asking for a new shard "from 0" must never replace what is there: the next free number is used.
+        let (path, used) = store.write_shard(folder, &encode_shard(std::slice::from_ref(&entry), &store.model), 0).unwrap();
+        assert_eq!(std_fs::read(&taken).unwrap(), theirs, "another window's shard was overwritten");
+        assert_eq!(used, 1, "the new shard takes the next free number");
+        assert_eq!(path, dir.path().join(shard_name(folder, 1)));
+        assert_eq!(parse_shard(&std_fs::read(&path).unwrap(), &[11u8; 32]).unwrap(), vec![entry]);
+        // Nothing else was left beside the shards.
+        assert_eq!(names_in(dir.path()), [shard_name(folder, 0), shard_name(folder, 1)]);
+    }
+
+    #[test]
+    fn two_windows_appending_at_once_never_overwrite_and_lose_no_photo() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path(), [12u8; 32]);
+        let folder = Path::new("/photos/shared").to_path_buf();
+        let handles: Vec<_> = (0..2u32).map(|n| {
+            let store = store.clone();
+            let folder = folder.clone();
+            std::thread::spawn(move || store.append(&folder, &[Entry { key: key32(n), vector: vector_of(n as f32) }]).unwrap())
+        }).collect();
+        let mut written: Vec<PathBuf> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
+        written.sort();
+        assert_eq!(written.len(), 2);
+        assert_ne!(written[0], written[1], "both windows wrote the same shard");
+        let found = store.read_folder(&folder).unwrap();
+        assert_eq!((found.len(), found.ignored), (2, 0), "neither window's photo was lost");
+        assert!(found.vector(&key32(0)).is_some() && found.vector(&key32(1)).is_some());
     }
 }
